@@ -1,0 +1,45 @@
+.skill-selector-container {
+    margin-bottom: 20px;
+}
+
+.skill-selector-container h2 {
+    font-size: 16px;
+    font-weight: 600;
+    color: #333;
+    margin-bottom: 10px;
+}
+
+.skills-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.in-skills {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 16px;
+    border: 1px solid #e0e0e0;
+    border-radius: 20px;
+    background-color: white;
+    font-size: 14px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    user-select: none;
+}
+
+.in-skills:hover {
+    background-color: #f3e5ff;
+    /* Light violet hover */
+    border-color: #7F00FF;
+    transform: translateY(-1px);
+    box-shadow: 0 2px 5px rgba(127, 0, 255, 0.15);
+}
+
+.in-skills.selected {
+    background-color: #7F00FF;
+    border-color: #7F00FF;
+    color: white;
+    box-shadow: 0 2px 8px rgba(127, 0, 255, 0.3);
+}

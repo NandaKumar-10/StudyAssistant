@@ -1,0 +1,96 @@
+.language-selector-container {
+    margin-top: 20px;
+}
+
+.language-selector-container h3 {
+    font-size: 16px;
+    font-weight: 600;
+    color: #333;
+    margin-bottom: 10px;
+}
+
+.language-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 15px;
+}
+
+.in-languages {
+    display: inline-flex;
+    align-items: center;
+    padding: 8px 16px;
+    border: 1px solid #e0e0e0;
+    border-radius: 20px;
+    background-color: white;
+    font-size: 14px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    user-select: none;
+}
+
+.in-languages:hover {
+    background-color: #f5f5f5;
+    border-color: #d9d9d9;
+}
+
+.in-languages.selected {
+    background-color: #7F00FF;
+    border-color: #7F00FF;
+    color: white;
+    font-weight: 500;
+    box-shadow: 0 2px 8px rgba(127, 0, 255, 0.3);
+}
+
+.custom-language-input {
+    display: flex;
+    gap: 10px;
+    margin-top: 15px;
+}
+
+.custom-language-input input {
+    flex: 1;
+    padding: 10px;
+    border: 1px solid #ddd;
+    border-radius: 6px;
+    font-size: 14px;
+}
+
+.custom-language-input button {
+    padding: 10px 20px;
+    background-color: #7F00FF;
+    color: white;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    font-weight: 500;
+    transition: background-color 0.2s;
+}
+
+.custom-language-input button:hover {
+    background-color: #6d03d8;
+}
+
+.selected-languages-display {
+    margin-top: 15px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.selected-languages-display h4 {
+    width: 100%;
+    font-size: 14px;
+    color: #666;
+    margin-bottom: 5px;
+}
+
+.selected-lang-tag {
+    display: inline-flex;
+    align-items: center;
+    padding: 4px 10px;
+    background-color: #f0f2f5;
+    border-radius: 12px;
+    font-size: 13px;
+    color: #333;
+}

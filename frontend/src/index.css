@@ -1,0 +1,12 @@
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    padding: 0;
+    background-color: #7F00FF;
+    background-image: linear-gradient(135deg, #7F00FF 0%, #E100FF 100%);
+    min-height: 100vh;
+
+}
