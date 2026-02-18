@@ -1,11 +1,18 @@
 .meeting-room-container {
-    width: 100vw;
-    height: 100vh;
+    width: 100%;
+    height: 85vh;
+    /* Fit within the dashboard content area */
     display: flex;
     flex-direction: row;
-    color: white;
+    color: #374151;
+    /* Dark gray text for readability on light bg */
     position: relative;
     overflow: hidden;
+    background-color: white;
+    /* Explicit light background */
+    border-radius: 16px;
+    box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+    border: 1px solid #e5e7eb;
 }
 
 .back-button {
@@ -13,24 +20,27 @@
     top: 20px;
     left: 20px;
     z-index: 1000;
-    padding: 10px 20px;
-    background: rgba(255, 255, 255, 0.2);
-    border: 1px solid rgba(255, 255, 255, 0.3);
-    color: white;
-    border-radius: 20px;
+    padding: 8px 16px;
+    background: rgba(255, 255, 255, 0.9);
+    border: 1px solid #e5e7eb;
+    color: #4b5563;
+    border-radius: 12px;
     cursor: pointer;
-    backdrop-filter: blur(10px);
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
     transition: all 0.3s ease;
-    font-weight: bold;
+    font-weight: 600;
     display: flex;
     align-items: center;
     gap: 8px;
+    font-size: 0.9rem;
 }
 
 .back-button:hover {
-    background: rgba(255, 255, 255, 0.3);
+    background: #f9fafb;
+    color: #7F00FF;
+    /* Purple accent on hover */
     transform: translateY(-2px);
-    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
 }
 
 .left-video {
@@ -38,10 +48,10 @@
     flex: 1;
     width: 65%;
     height: 100%;
-    background: rgba(0, 0, 0, 0.2);
+    background: #1f2937;
+    /* Dark background for video area remains proper */
     align-items: center;
     justify-content: center;
-    border-right: 1px solid rgba(255, 255, 255, 0.1);
     position: relative;
 }
 
@@ -55,17 +65,17 @@
     width: 35%;
     height: 100%;
     flex-direction: column;
-    background: rgba(255, 255, 255, 0.05);
-    backdrop-filter: blur(20px);
-    box-shadow: -5px 0 30px rgba(0, 0, 0, 0.2);
+    background: white;
+    border-left: 1px solid #e5e7eb;
 }
 
 .right-chat h2 {
     margin: 0;
     padding: 20px 25px;
-    background: rgba(0, 0, 0, 0.1);
-    font-size: 1.3rem;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    background: white;
+    color: #111827;
+    font-size: 1.2rem;
+    border-bottom: 1px solid #e5e7eb;
     font-weight: 600;
     letter-spacing: 0.5px;
 }
@@ -78,6 +88,8 @@
     flex-direction: column;
     overflow-y: auto;
     gap: 12px;
+    background-color: #f9fafb;
+    /* Slight off-white for chat area */
 }
 
 .top-chat::-webkit-scrollbar {
@@ -85,12 +97,12 @@
 }
 
 .top-chat::-webkit-scrollbar-thumb {
-    background: rgba(255, 255, 255, 0.2);
+    background: #d1d5db;
     border-radius: 3px;
 }
 
 .top-chat::-webkit-scrollbar-thumb:hover {
-    background: rgba(255, 255, 255, 0.4);
+    background: #9ca3af;
 }
 
 .message-row {
@@ -115,100 +127,105 @@
     margin-bottom: 4px;
     line-height: 1.5;
     font-size: 0.95rem;
-    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
 }
 
-.message-row.left .text {
-    background-color: rgba(255, 255, 255, 0.95);
-    color: #333;
-    border-top-left-radius: 4px;
-}
-
+/* My messages (Right) - Purple Theme */
 .message-row.right .text {
-    background-color: rgba(0, 0, 0, 0.5);
+    background: linear-gradient(135deg, #7F00FF 0%, #E100FF 100%);
     color: white;
     border-top-right-radius: 4px;
-    backdrop-filter: blur(5px);
+}
+
+/* Other messages (Left) - Gray Theme */
+.message-row.left .text {
+    background-color: white;
+    color: #374151;
+    border: 1px solid #e5e7eb;
+    border-top-left-radius: 4px;
 }
 
 .time {
     font-size: 0.7rem;
-    color: rgba(255, 255, 255, 0.6);
+    color: #9ca3af;
     margin: 0 6px;
     font-weight: 500;
 }
 
 .bottom-summary {
-    flex: 0 0 25%;
-    /* Reduced height slightly */
+    flex: 0 0 20%;
+    /* Adjusted size */
     width: 100%;
     padding: 20px;
-    border-top: 1px solid rgba(255, 255, 255, 0.1);
-    background: rgba(0, 0, 0, 0.15);
+    border-top: 1px solid #e5e7eb;
+    background: white;
     overflow-y: auto;
 }
 
 .bottom-summary h2 {
-    font-size: 1.1rem;
-    margin-bottom: 10px;
+    font-size: 1rem;
+    margin-bottom: 8px;
     border: none;
     padding: 0;
-    background: none;
+    color: #7F00FF;
+    /* Purple accent for header */
 }
 
 .bottom-summary p {
     text-indent: 0;
     line-height: 1.6;
-    color: rgba(255, 255, 255, 0.9);
+    color: #4b5563;
     font-size: 0.9rem;
 }
 
 
 .input-area {
     width: 100%;
-    padding: 20px;
-    background: rgba(0, 0, 0, 0.2);
+    padding: 16px 20px;
+    background: white;
     display: flex;
     gap: 12px;
     align-items: center;
-    border-top: 1px solid rgba(255, 255, 255, 0.1);
+    border-top: 1px solid #e5e7eb;
 }
 
 .input-area input {
     flex: 1;
-    padding: 12px 20px;
+    padding: 10px 20px;
     border-radius: 30px;
-    border: 1px solid rgba(255, 255, 255, 0.15);
-    background: rgba(255, 255, 255, 0.1);
-    color: white;
+    border: 1px solid #e5e7eb;
+    background: #f9fafb;
+    color: #1f2937;
     outline: none;
     transition: all 0.3s ease;
     font-size: 0.95rem;
 }
 
 .input-area input::placeholder {
-    color: rgba(255, 255, 255, 0.4);
+    color: #9ca3af;
 }
 
 .input-area input:focus {
-    background: rgba(255, 255, 255, 0.15);
-    border-color: rgba(255, 255, 255, 0.5);
-    box-shadow: 0 0 10px rgba(255, 255, 255, 0.1);
+    background: white;
+    border-color: #7F00FF;
+    /* Purple accent */
+    box-shadow: 0 0 0 3px rgba(127, 0, 255, 0.1);
 }
 
 .input-area button {
-    padding: 12px 25px;
+    padding: 10px 24px;
     border-radius: 30px;
     border: none;
-    background: linear-gradient(135deg, #007bff 0%, #00d2ff 100%);
+    background: linear-gradient(135deg, #7F00FF 0%, #E100FF 100%);
+    /* Purple gradient */
     color: white;
     cursor: pointer;
     font-weight: 600;
     transition: transform 0.2s ease, box-shadow 0.2s ease;
-    box-shadow: 0 4px 10px rgba(0, 123, 255, 0.3);
+    box-shadow: 0 2px 5px rgba(127, 0, 255, 0.3);
 }
 
 .input-area button:hover {
-    transform: scale(1.05);
-    box-shadow: 0 6px 15px rgba(0, 123, 255, 0.5);
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(127, 0, 255, 0.4);
 }
