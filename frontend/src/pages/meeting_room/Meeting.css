@@ -1,0 +1,214 @@
+.meeting-room-container {
+    width: 100vw;
+    height: 100vh;
+    display: flex;
+    flex-direction: row;
+    color: white;
+    position: relative;
+    overflow: hidden;
+}
+
+.back-button {
+    position: absolute;
+    top: 20px;
+    left: 20px;
+    z-index: 1000;
+    padding: 10px 20px;
+    background: rgba(255, 255, 255, 0.2);
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    color: white;
+    border-radius: 20px;
+    cursor: pointer;
+    backdrop-filter: blur(10px);
+    transition: all 0.3s ease;
+    font-weight: bold;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.back-button:hover {
+    background: rgba(255, 255, 255, 0.3);
+    transform: translateY(-2px);
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+}
+
+.left-video {
+    display: flex;
+    flex: 1;
+    width: 65%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.2);
+    align-items: center;
+    justify-content: center;
+    border-right: 1px solid rgba(255, 255, 255, 0.1);
+    position: relative;
+}
+
+.left-video>div {
+    width: 100%;
+    height: 100%;
+}
+
+.right-chat {
+    display: flex;
+    width: 35%;
+    height: 100%;
+    flex-direction: column;
+    background: rgba(255, 255, 255, 0.05);
+    backdrop-filter: blur(20px);
+    box-shadow: -5px 0 30px rgba(0, 0, 0, 0.2);
+}
+
+.right-chat h2 {
+    margin: 0;
+    padding: 20px 25px;
+    background: rgba(0, 0, 0, 0.1);
+    font-size: 1.3rem;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    font-weight: 600;
+    letter-spacing: 0.5px;
+}
+
+.top-chat {
+    flex: 1;
+    width: 100%;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+    gap: 12px;
+}
+
+.top-chat::-webkit-scrollbar {
+    width: 6px;
+}
+
+.top-chat::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.2);
+    border-radius: 3px;
+}
+
+.top-chat::-webkit-scrollbar-thumb:hover {
+    background: rgba(255, 255, 255, 0.4);
+}
+
+.message-row {
+    display: flex;
+    flex-direction: column;
+    max-width: 85%;
+}
+
+.message-row.left {
+    align-self: flex-start;
+    align-items: flex-start;
+}
+
+.message-row.right {
+    align-self: flex-end;
+    align-items: flex-end;
+}
+
+.text {
+    padding: 12px 18px;
+    border-radius: 18px;
+    margin-bottom: 4px;
+    line-height: 1.5;
+    font-size: 0.95rem;
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+}
+
+.message-row.left .text {
+    background-color: rgba(255, 255, 255, 0.95);
+    color: #333;
+    border-top-left-radius: 4px;
+}
+
+.message-row.right .text {
+    background-color: rgba(0, 0, 0, 0.5);
+    color: white;
+    border-top-right-radius: 4px;
+    backdrop-filter: blur(5px);
+}
+
+.time {
+    font-size: 0.7rem;
+    color: rgba(255, 255, 255, 0.6);
+    margin: 0 6px;
+    font-weight: 500;
+}
+
+.bottom-summary {
+    flex: 0 0 25%;
+    /* Reduced height slightly */
+    width: 100%;
+    padding: 20px;
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
+    background: rgba(0, 0, 0, 0.15);
+    overflow-y: auto;
+}
+
+.bottom-summary h2 {
+    font-size: 1.1rem;
+    margin-bottom: 10px;
+    border: none;
+    padding: 0;
+    background: none;
+}
+
+.bottom-summary p {
+    text-indent: 0;
+    line-height: 1.6;
+    color: rgba(255, 255, 255, 0.9);
+    font-size: 0.9rem;
+}
+
+
+.input-area {
+    width: 100%;
+    padding: 20px;
+    background: rgba(0, 0, 0, 0.2);
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.input-area input {
+    flex: 1;
+    padding: 12px 20px;
+    border-radius: 30px;
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    background: rgba(255, 255, 255, 0.1);
+    color: white;
+    outline: none;
+    transition: all 0.3s ease;
+    font-size: 0.95rem;
+}
+
+.input-area input::placeholder {
+    color: rgba(255, 255, 255, 0.4);
+}
+
+.input-area input:focus {
+    background: rgba(255, 255, 255, 0.15);
+    border-color: rgba(255, 255, 255, 0.5);
+    box-shadow: 0 0 10px rgba(255, 255, 255, 0.1);
+}
+
+.input-area button {
+    padding: 12px 25px;
+    border-radius: 30px;
+    border: none;
+    background: linear-gradient(135deg, #007bff 0%, #00d2ff 100%);
+    color: white;
+    cursor: pointer;
+    font-weight: 600;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+    box-shadow: 0 4px 10px rgba(0, 123, 255, 0.3);
+}
+
+.input-area button:hover {
+    transform: scale(1.05);
+    box-shadow: 0 6px 15px rgba(0, 123, 255, 0.5);
+}

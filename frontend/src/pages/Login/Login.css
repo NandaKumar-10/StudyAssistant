@@ -4,7 +4,6 @@
     align-items: center;
     min-height: 100vh;
     font-family: 'Inter', sans-serif;
-    /* Background is handled by global index.css */
 }
 
 .login-card {
