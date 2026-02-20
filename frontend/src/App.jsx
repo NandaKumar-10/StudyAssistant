@@ -13,10 +13,28 @@ import EditProfile from './pages/Dashboard/EditProfile'
 import FreeLearning from './pages/Dashboard/FreeLearning'
 import Quizzes from './pages/Dashboard/Quizzes'
 import History from './pages/Dashboard/History'
+import AdminDashboard from './pages/Admin/AdminDashboard'
+import AdminLayout from './layouts/AdminLayout'
+import AdminProfile from './pages/Admin/AdminProfile'
+import AdminEditProfile from './pages/Admin/AdminEditProfile'
+import AdminSchedule from './pages/Admin/AdminSchedule'
+
 function App() {
 
   const router = createBrowserRouter(
     [
+      {
+        path: "/admin",
+        element: <AdminLayout />,
+        children: [
+          { index: true, element: <Navigate to="profile" replace /> },
+          { path: "dashboard", element: <AdminDashboard /> },
+          { path: "profile", element: <AdminProfile /> },
+          { path: "edit-profile", element: <AdminEditProfile /> },
+          { path: "schedule", element: <AdminSchedule /> },
+          { path: "meetings", element: <MeetingRoom /> },
+        ],
+      },
       {
         path: "/register",
         element: <Register />,
