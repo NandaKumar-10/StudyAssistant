@@ -21,6 +21,7 @@ import AdminLayout from './layouts/AdminLayout'
 import AdminProfile from './pages/Admin/AdminProfile'
 import AdminEditProfile from './pages/Admin/AdminEditProfile'
 import AdminSchedule from './pages/Admin/AdminSchedule'
+import MentorChats from './pages/Admin/MentorChats'
 
 function App() {
 
@@ -36,6 +37,7 @@ function App() {
           { path: "edit-profile", element: <AdminEditProfile /> },
           { path: "schedule", element: <AdminSchedule /> },
           { path: "meetings", element: <MeetingRoom /> },
+          { path: "chats", element: <MentorChats /> },
         ],
       },
       {

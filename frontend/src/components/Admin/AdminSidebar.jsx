@@ -5,6 +5,7 @@ import {
     Users,
     Calendar,
     Video,
+    MessageCircle,
     ChevronLeft,
     ChevronRight,
     LogOut
@@ -23,6 +24,7 @@ const AdminSidebar = () => {
         { name: 'My Students', path: '/admin/dashboard', icon: Users },
         { name: 'Schedule', path: '/admin/schedule', icon: Calendar },
         { name: 'Meetings', path: '/admin/meetings', icon: Video },
+        { name: 'Chats', path: '/admin/chats', icon: MessageCircle },
     ];
 
     return (
