@@ -6,6 +6,8 @@ import {
     FileQuestion,
     Video,
     History,
+    MessageCircle,
+    UsersRound,
     ChevronLeft,
     ChevronRight,
     LogOut
@@ -24,6 +26,8 @@ const Sidebar = () => {
         { name: 'Free Learning', path: '/dashboard/free-learning', icon: BookOpen },
         { name: 'Quizzes', path: '/dashboard/quizzes', icon: FileQuestion },
         { name: 'Meetings', path: '/dashboard/meetings', icon: Video },
+        { name: 'Chats', path: '/dashboard/chats', icon: MessageCircle },
+        { name: 'Connect', path: '/dashboard/connect', icon: UsersRound },
         { name: 'History', path: '/dashboard/history', icon: History },
     ];
 

@@ -74,8 +74,8 @@ const AdminDashboard = () => {
     return (
         <div className="max-w-7xl mx-auto flex flex-col h-[calc(100vh-theme(spacing.24))]">
             <div className="mb-6">
-                <h1 className="text-3xl font-bold text-gray-800">Student Analytics Dashboard</h1>
-                <p className="text-gray-600 mt-2">Monitor student progress and platform engagement.</p>
+                <h1 className="text-3xl font-bold text-gray-800">My Students' Analytics</h1>
+                <p className="text-gray-600 mt-2">Monitor your assigned students' progress and engagement.</p>
             </div>
 
             <div className="flex-1 grid grid-cols-1 lg:grid-cols-3 gap-6 overflow-hidden">
@@ -84,7 +84,7 @@ const AdminDashboard = () => {
                     <div className="p-4 border-b border-gray-100 bg-gray-50 flex justify-between items-center">
                         <h2 className="font-semibold text-gray-800 flex items-center">
                             <Users size={18} className="mr-2 text-purple-600" />
-                            Registered Students
+                            My Students
                         </h2>
                         <span className="text-sm font-medium text-gray-500 bg-gray-200 px-2 py-1 rounded-full">
                             {students.length}
@@ -151,8 +151,8 @@ const AdminDashboard = () => {
                                     <div className="w-16 h-16 bg-purple-100 text-purple-600 rounded-full flex items-center justify-center mx-auto mb-4">
                                         <TrendingUp size={32} />
                                     </div>
-                                    <h2 className="text-2xl font-bold text-gray-800">Overall Platform Analytics</h2>
-                                    <p className="text-gray-500 mt-2">Click on a student in the list to see their individual performance.</p>
+                                    <h2 className="text-2xl font-bold text-gray-800">Class Overview</h2>
+                                    <p className="text-gray-500 mt-2">Click on a student to see their individual performance and activity.</p>
                                 </div>
 
                                 <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">

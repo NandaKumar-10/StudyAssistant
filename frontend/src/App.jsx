@@ -3,6 +3,7 @@ import React from 'react'
 import { createBrowserRouter } from 'react-router-dom'
 import { RouterProvider, Navigate } from 'react-router-dom'
 import Register from './pages/Registration/Registration'
+import ProfileSetup from './pages/Registration/ProfileSetup'
 import Login from './pages/Login/Login'
 import './App.css'
 
@@ -13,6 +14,8 @@ import EditProfile from './pages/Dashboard/EditProfile'
 import FreeLearning from './pages/Dashboard/FreeLearning'
 import Quizzes from './pages/Dashboard/Quizzes'
 import History from './pages/Dashboard/History'
+import Chats from './pages/Dashboard/Chats'
+import Connect from './pages/Dashboard/Connect'
 import AdminDashboard from './pages/Admin/AdminDashboard'
 import AdminLayout from './layouts/AdminLayout'
 import AdminProfile from './pages/Admin/AdminProfile'
@@ -40,6 +43,10 @@ function App() {
         element: <Register />,
       },
       {
+        path: "/setup",
+        element: <ProfileSetup />,
+      },
+      {
         path: "/login",
         element: <Login />,
       },
@@ -58,6 +65,8 @@ function App() {
           { path: "quizzes", element: <Quizzes /> },
           { path: "meetings", element: <MeetingRoom /> },
           { path: "history", element: <History /> },
+          { path: "chats", element: <Chats /> },
+          { path: "connect", element: <Connect /> },
         ],
       },
     ]

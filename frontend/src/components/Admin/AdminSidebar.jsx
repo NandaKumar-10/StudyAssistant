@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { NavLink } from 'react-router-dom';
 import {
     User,
-    BarChart2,
+    Users,
     Calendar,
     Video,
     ChevronLeft,
@@ -20,7 +20,7 @@ const AdminSidebar = () => {
 
     const navItems = [
         { name: 'Profile', path: '/admin/profile', icon: User },
-        { name: 'Analytics', path: '/admin/dashboard', icon: BarChart2 },
+        { name: 'My Students', path: '/admin/dashboard', icon: Users },
         { name: 'Schedule', path: '/admin/schedule', icon: Calendar },
         { name: 'Meetings', path: '/admin/meetings', icon: Video },
     ];
@@ -34,7 +34,7 @@ const AdminSidebar = () => {
         >
             <div className="flex items-center justify-between p-4 border-b border-gray-100">
                 {!isCollapsed && (
-                    <span className="font-bold text-xl text-purple-600 truncate">Admin Panel</span>
+                    <span className="font-bold text-xl text-purple-600 truncate">Mentor Panel</span>
                 )}
                 <button
                     onClick={toggleSidebar}
