@@ -22,6 +22,7 @@ import AdminProfile from './pages/Admin/AdminProfile'
 import AdminEditProfile from './pages/Admin/AdminEditProfile'
 import AdminSchedule from './pages/Admin/AdminSchedule'
 import MentorChats from './pages/Admin/MentorChats'
+import ProtectedRoute from './components/ProtectedRoute'
 
 function App() {
 
@@ -29,7 +30,11 @@ function App() {
     [
       {
         path: "/admin",
-        element: <AdminLayout />,
+        element: (
+          <ProtectedRoute requiredRole="mentor">
+            <AdminLayout />
+          </ProtectedRoute>
+        ),
         children: [
           { index: true, element: <Navigate to="profile" replace /> },
           { path: "dashboard", element: <AdminDashboard /> },
@@ -58,7 +63,11 @@ function App() {
       },
       {
         path: "/dashboard",
-        element: <DashboardLayout />,
+        element: (
+          <ProtectedRoute requiredRole="student">
+            <DashboardLayout />
+          </ProtectedRoute>
+        ),
         children: [
           { index: true, element: <Navigate to="profile" replace /> },
           { path: "profile", element: <Profile /> },
@@ -79,3 +88,4 @@ function App() {
 }
 
 export default App
+

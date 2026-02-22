@@ -1,50 +1,97 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import SkillSelector from '../../components/SkillSelector/SillSelector'; // Fixed typo in import if it exists, but file name was SillSelector
+import SkillSelector from '../../components/SkillSelector/SillSelector';
 import LanguageSelector from '../../components/LanguageSelector/LanguageSelector';
 import { Save, X } from 'lucide-react';
 
+const API = 'http://localhost:3000';
+
 const EditProfile = () => {
     const navigate = useNavigate();
+    const [loading, setLoading] = useState(true);
+    const [saving, setSaving] = useState(false);
+    const [error, setError] = useState('');
+    const [success, setSuccess] = useState('');
 
-    // Mock initial data - In a real app, fetch this or use context
     const [formData, setFormData] = useState({
-        name: "John Doe",
-        email: "john.doe@example.com",
-        phoneNumber: "1234567890",
-        role: "yes",
-        experience: "5",
-        about: "Passionate full-stack developer with a love for clean code and modern technologies. Always eager to learn new things and solve complex problems.",
-        linkedIn: "https://linkedin.com/in/johndoe",
-        github: "https://github.com/johndoe",
-        portfolio: "https://johndoe.dev",
-        education: "Bachelor of Science in Computer Science"
+        name: '',
+        email: '',
+        phoneNumber: '',
+        about: '',
+        education: '',
+        linkedIn: '',
+        github: '',
+        portfolio: '',
     });
+    const [selectedSkills, setSelectedSkills] = useState([]);
+    const [selectedLanguages, setSelectedLanguages] = useState([]);
 
-    const [selectedSkills, setSelectedSkills] = useState(["React.js", "Node.js", "Full Stack", "Cloud"]);
-    const [selectedLanguages, setSelectedLanguages] = useState(["English", "Spanish"]);
+    // Fetch current profile on mount
+    useEffect(() => {
+        const fetchProfile = async () => {
+            try {
+                const token = localStorage.getItem('token');
+                const res = await fetch(`${API}/api/user/me`, {
+                    headers: { Authorization: `Bearer ${token}` },
+                });
+                if (!res.ok) throw new Error('Failed to fetch profile.');
+                const data = await res.json();
+                setFormData({
+                    name: data.name || '',
+                    email: data.email || '',
+                    phoneNumber: data.phoneNumber || '',
+                    about: data.about || '',
+                    education: data.education || '',
+                    linkedIn: data.linkedIn || '',
+                    github: data.github || '',
+                    portfolio: data.portfolio || '',
+                });
+                setSelectedSkills(data.skills || []);
+                setSelectedLanguages(data.languages || []);
+            } catch (err) {
+                setError(err.message);
+            } finally {
+                setLoading(false);
+            }
+        };
+        fetchProfile();
+    }, []);
 
     const handleChange = (e) => {
         const { name, value } = e.target;
         setFormData({ ...formData, [name]: value });
     };
 
-    const handleRoleChange = (e) => {
-        setFormData({ ...formData, role: e.target.value });
+    const handleSubmit = async (e) => {
+        e.preventDefault();
+        setSaving(true);
+        setError('');
+        setSuccess('');
+        try {
+            const token = localStorage.getItem('token');
+            const res = await fetch(`${API}/api/user/me`, {
+                method: 'PUT',
+                headers: {
+                    'Content-Type': 'application/json',
+                    Authorization: `Bearer ${token}`,
+                },
+                body: JSON.stringify({
+                    ...formData,
+                    skills: selectedSkills,
+                    languages: selectedLanguages,
+                }),
+            });
+            if (!res.ok) throw new Error('Failed to save changes.');
+            setSuccess('Profile updated successfully!');
+            setTimeout(() => navigate('/dashboard/profile'), 1000);
+        } catch (err) {
+            setError(err.message);
+        } finally {
+            setSaving(false);
+        }
     };
 
-    const handleSubmit = (e) => {
-        e.preventDefault();
-        const finalData = {
-            ...formData,
-            skills: selectedSkills,
-            languages: selectedLanguages
-        };
-        console.log("Updated Profile Data:", finalData);
-        // Simulate API call
-        alert("Profile updated successfully! (Check console for data)");
-        navigate('/dashboard/profile');
-    };
+    if (loading) return <div className="text-center py-20 text-gray-500">Loading…</div>;
 
     return (
         <div className="max-w-4xl mx-auto">
@@ -60,147 +107,59 @@ const EditProfile = () => {
 
             <form onSubmit={handleSubmit} className="bg-white rounded-xl shadow-sm border border-gray-100 p-6 md:p-8 space-y-6">
 
-                {/* Personal Info Section */}
+                {/* Personal Info */}
                 <div>
                     <h3 className="text-lg font-semibold text-gray-800 mb-4 border-b pb-2">Personal Information</h3>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                         <div className="space-y-2">
                             <label className="text-sm font-medium text-gray-700">Full Name</label>
-                            <input
-                                type="text"
-                                name="name"
-                                value={formData.name}
-                                onChange={handleChange}
-                                className="w-full p-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent outline-none transition-all"
-                                required
-                            />
+                            <input type="text" name="name" value={formData.name} onChange={handleChange}
+                                className="w-full p-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent outline-none transition-all" required />
                         </div>
                         <div className="space-y-2">
                             <label className="text-sm font-medium text-gray-700">Email Address</label>
-                            <input
-                                type="email"
-                                name="email"
-                                value={formData.email}
-                                onChange={handleChange}
-                                className="w-full p-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent outline-none transition-all"
-                                required
-                            />
+                            <input type="email" name="email" value={formData.email}
+                                className="w-full p-2 border border-gray-200 bg-gray-50 rounded-lg outline-none text-gray-500 cursor-not-allowed" readOnly />
                         </div>
                         <div className="space-y-2">
                             <label className="text-sm font-medium text-gray-700">Phone Number</label>
-                            <input
-                                type="text"
-                                name="phoneNumber"
-                                value={formData.phoneNumber}
-                                onChange={handleChange}
-                                className="w-full p-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent outline-none transition-all"
-                                required
-                            />
+                            <input type="text" name="phoneNumber" value={formData.phoneNumber} onChange={handleChange}
+                                className="w-full p-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent outline-none transition-all" required />
                         </div>
                         <div className="space-y-2">
                             <label className="text-sm font-medium text-gray-700">Highest Qualification</label>
-                            <input
-                                type="text"
-                                name="education"
-                                value={formData.education}
-                                onChange={handleChange}
-                                className="w-full p-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent outline-none transition-all"
-                            />
+                            <input type="text" name="education" value={formData.education} onChange={handleChange}
+                                className="w-full p-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent outline-none transition-all" />
                         </div>
                     </div>
                 </div>
 
-                {/* Professional Info Section */}
+                {/* About */}
                 <div>
-                    <h3 className="text-lg font-semibold text-gray-800 mb-4 border-b pb-2">Professional Details</h3>
-                    <div className="space-y-4">
-                        <div className="space-y-2">
-                            <label className="text-sm font-medium text-gray-700">Are you an Experienced Professional?</label>
-                            <div className="flex gap-6 mt-1">
-                                <label className="flex items-center gap-2 cursor-pointer">
-                                    <input
-                                        type="radio"
-                                        name="role"
-                                        value="yes"
-                                        checked={formData.role === "yes"}
-                                        onChange={handleRoleChange}
-                                        className="text-purple-600 focus:ring-purple-500"
-                                    />
-                                    <span>Yes</span>
-                                </label>
-                                <label className="flex items-center gap-2 cursor-pointer">
-                                    <input
-                                        type="radio"
-                                        name="role"
-                                        value="no"
-                                        checked={formData.role === "no"}
-                                        onChange={handleRoleChange}
-                                        className="text-purple-600 focus:ring-purple-500"
-                                    />
-                                    <span>No</span>
-                                </label>
-                            </div>
-                        </div>
-
-                        {formData.role === "yes" && (
-                            <div className="space-y-2 animate-in fade-in slide-in-from-top-2 duration-300">
-                                <label className="text-sm font-medium text-gray-700">Years of Experience</label>
-                                <input
-                                    type="number"
-                                    name="experience"
-                                    value={formData.experience}
-                                    onChange={handleChange}
-                                    className="w-full md:w-1/2 p-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent outline-none"
-                                />
-                            </div>
-                        )}
-
-                        <div className="space-y-2">
-                            <label className="text-sm font-medium text-gray-700">About You</label>
-                            <textarea
-                                name="about"
-                                rows="4"
-                                value={formData.about}
-                                onChange={handleChange}
-                                className="w-full p-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent outline-none resize-none"
-                            ></textarea>
-                        </div>
-                    </div>
+                    <h3 className="text-lg font-semibold text-gray-800 mb-4 border-b pb-2">About You</h3>
+                    <textarea name="about" rows="4" value={formData.about} onChange={handleChange}
+                        className="w-full p-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent outline-none resize-none"
+                        placeholder="Tell mentors what you want to learn and your goals…" />
                 </div>
 
-                {/* Social Links Section */}
+                {/* Social Links */}
                 <div>
                     <h3 className="text-lg font-semibold text-gray-800 mb-4 border-b pb-2">Social Links</h3>
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                         <div className="space-y-2">
                             <label className="text-sm font-medium text-gray-700">LinkedIn URL</label>
-                            <input
-                                type="text"
-                                name="linkedIn"
-                                value={formData.linkedIn}
-                                onChange={handleChange}
-                                className="w-full p-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent outline-none"
-                            />
+                            <input type="text" name="linkedIn" value={formData.linkedIn} onChange={handleChange}
+                                className="w-full p-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent outline-none" />
                         </div>
                         <div className="space-y-2">
                             <label className="text-sm font-medium text-gray-700">GitHub URL</label>
-                            <input
-                                type="text"
-                                name="github"
-                                value={formData.github}
-                                onChange={handleChange}
-                                className="w-full p-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent outline-none"
-                            />
+                            <input type="text" name="github" value={formData.github} onChange={handleChange}
+                                className="w-full p-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent outline-none" />
                         </div>
                         <div className="space-y-2">
                             <label className="text-sm font-medium text-gray-700">Portfolio URL</label>
-                            <input
-                                type="text"
-                                name="portfolio"
-                                value={formData.portfolio}
-                                onChange={handleChange}
-                                className="w-full p-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent outline-none"
-                            />
+                            <input type="text" name="portfolio" value={formData.portfolio} onChange={handleChange}
+                                className="w-full p-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent outline-none" />
                         </div>
                     </div>
                 </div>
@@ -215,24 +174,21 @@ const EditProfile = () => {
                     </div>
                 </div>
 
-                {/* Action Buttons */}
+                {error && <p className="text-red-500 text-sm">{error}</p>}
+                {success && <p className="text-green-600 text-sm">{success}</p>}
+
+                {/* Actions */}
                 <div className="flex justify-end gap-4 pt-6 border-t border-gray-100">
-                    <button
-                        type="button"
-                        onClick={() => navigate('/dashboard/profile')}
-                        className="px-6 py-2 rounded-lg text-gray-600 hover:bg-gray-100 font-medium transition-colors"
-                    >
+                    <button type="button" onClick={() => navigate('/dashboard/profile')}
+                        className="px-6 py-2 rounded-lg text-gray-600 hover:bg-gray-100 font-medium transition-colors">
                         Cancel
                     </button>
-                    <button
-                        type="submit"
-                        className="flex items-center px-6 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-lg font-medium shadow-sm transition-colors"
-                    >
+                    <button type="submit" disabled={saving}
+                        className="flex items-center px-6 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-lg font-medium shadow-sm transition-colors">
                         <Save size={20} className="mr-2" />
-                        Save Changes
+                        {saving ? 'Saving…' : 'Save Changes'}
                     </button>
                 </div>
-
             </form>
         </div>
     );

@@ -4,12 +4,11 @@ import SkillSelector from '../../components/SkillSelector/SillSelector';
 import LanguageSelector from '../../components/LanguageSelector/LanguageSelector';
 import './ProfileSetup.css';
 
-// ─── Shared input styles are in ProfileSetup.css ──────────────────────────────
+const API = 'http://localhost:3000';
 
 function ProfileSetup() {
     const navigate = useNavigate();
 
-    // Read role from registration step
     const regData = (() => {
         try { return JSON.parse(sessionStorage.getItem('reg_data') || '{}'); }
         catch { return {}; }
@@ -30,23 +29,50 @@ function ProfileSetup() {
     const [selectedSkills, setSelectedSkills] = useState([]);
     const [selectedLanguages, setSelectedLanguages] = useState([]);
     const [idCard, setIdCard] = useState(null);
+    const [error, setError] = useState('');
+    const [loading, setLoading] = useState(false);
 
     const handleChange = (e) => {
         const { name, value } = e.target;
         setForm(prev => ({ ...prev, [name]: value }));
     };
 
-    const handleSubmit = (e) => {
+    const handleSubmit = async (e) => {
         e.preventDefault();
-        const finalData = {
-            ...regData,
-            ...form,
-            skills: selectedSkills,
-            languages: selectedLanguages,
-        };
-        console.log('Profile setup complete:', finalData);
-        sessionStorage.removeItem('reg_data');
-        navigate(destination);
+        setLoading(true);
+        try {
+            const payload = {
+                userId: regData.userId,
+                role,
+                about: form.about,
+                skills: selectedSkills,
+                education: form.education,
+                languages: selectedLanguages,
+                linkedIn: form.linkedIn,
+                github: form.github,
+                portfolio: form.portfolio,
+                ...(ismentor && { experience: Number(form.experience), idCardUrl: '' }),
+            };
+
+            const res = await fetch(`${API}/api/auth/setup`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload),
+            });
+
+            const data = await res.json();
+            if (!res.ok) {
+                setError(data.message || 'Profile setup failed.');
+                return;
+            }
+
+            sessionStorage.removeItem('reg_data');
+            navigate(destination);
+        } catch (err) {
+            setError('Network error. Is the server running?');
+        } finally {
+            setLoading(false);
+        }
     };
 
     const handleSkip = () => {
@@ -163,41 +189,25 @@ function ProfileSetup() {
                         <div className="setup-links">
                             <div className="setup-link-field">
                                 <span>🔗</span>
-                                <input
-                                    type="url"
-                                    name="linkedIn"
-                                    placeholder="LinkedIn URL"
-                                    value={form.linkedIn}
-                                    onChange={handleChange}
-                                />
+                                <input type="url" name="linkedIn" placeholder="LinkedIn URL" value={form.linkedIn} onChange={handleChange} />
                             </div>
                             <div className="setup-link-field">
                                 <span>🐙</span>
-                                <input
-                                    type="url"
-                                    name="github"
-                                    placeholder="GitHub URL"
-                                    value={form.github}
-                                    onChange={handleChange}
-                                />
+                                <input type="url" name="github" placeholder="GitHub URL" value={form.github} onChange={handleChange} />
                             </div>
                             <div className="setup-link-field">
                                 <span>🌐</span>
-                                <input
-                                    type="url"
-                                    name="portfolio"
-                                    placeholder="Portfolio / Website URL"
-                                    value={form.portfolio}
-                                    onChange={handleChange}
-                                />
+                                <input type="url" name="portfolio" placeholder="Portfolio / Website URL" value={form.portfolio} onChange={handleChange} />
                             </div>
                         </div>
                     </div>
 
+                    {error && <p style={{ color: 'red', marginTop: '8px' }}>{error}</p>}
+
                     {/* Actions */}
                     <div className="setup-actions">
-                        <button type="submit" className="setup-btn-primary">
-                            Complete Setup →
+                        <button type="submit" className="setup-btn-primary" disabled={loading}>
+                            {loading ? 'Saving…' : 'Complete Setup →'}
                         </button>
                         <button type="button" className="setup-btn-skip" onClick={handleSkip}>
                             Skip for now — I'll do this later
