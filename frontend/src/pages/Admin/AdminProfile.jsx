@@ -1,25 +1,36 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { User, Mail, Phone, GraduationCap, Briefcase, Linkedin, Github, Globe } from 'lucide-react';
 
+const API = 'http://localhost:3000';
+
 const AdminProfile = () => {
     const navigate = useNavigate();
+    const [mentor, setMentor] = useState(null);
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState('');
 
-    // Mock mentor data — replace with real context/API data
-    const mentor = {
-        name: "Dr. Sarah Collins",
-        email: "sarah.collins@example.com",
-        phoneNumber: "9876543210",
-        qualification: "Ph.D. in Computer Science",
-        specialization: "Full Stack Development & AI",
-        experience: "8",
-        about: "Passionate educator with over 8 years of experience in teaching software engineering and emerging technologies. Dedicated to helping students unlock their full potential through personalized mentorship and hands-on learning.",
-        linkedIn: "https://linkedin.com/in/sarahcollins",
-        github: "https://github.com/sarahcollins",
-        portfolio: "https://sarahcollins.dev",
-        subjects: ["React.js", "Node.js", "Machine Learning", "Data Structures", "Cloud Computing"],
-        languages: ["English", "Hindi"]
-    };
+    useEffect(() => {
+        const fetchProfile = async () => {
+            try {
+                const token = localStorage.getItem('token');
+                const res = await fetch(`${API}/api/user/me`, {
+                    headers: { Authorization: `Bearer ${token}` },
+                });
+                if (!res.ok) throw new Error('Failed to load profile.');
+                const data = await res.json();
+                setMentor(data);
+            } catch (err) {
+                setError(err.message);
+            } finally {
+                setLoading(false);
+            }
+        };
+        fetchProfile();
+    }, []);
+
+    if (loading) return <div className="text-center py-20 text-gray-500">Loading profile…</div>;
+    if (error) return <div className="text-center py-20 text-red-500">{error}</div>;
 
     return (
         <div className="max-w-4xl mx-auto space-y-6">
@@ -51,7 +62,9 @@ const AdminProfile = () => {
                     <div className="space-y-4">
                         <div>
                             <h2 className="text-2xl font-bold text-gray-900">{mentor.name}</h2>
-                            <p className="text-gray-500 font-medium">{mentor.specialization} · {mentor.experience} yrs experience</p>
+                            <p className="text-gray-500 font-medium">
+                                {mentor.experience ? `${mentor.experience} yrs experience` : 'Mentor'}
+                            </p>
                         </div>
 
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-4 border-t border-gray-100">
@@ -63,10 +76,12 @@ const AdminProfile = () => {
                                 <Phone size={18} className="mr-3 text-purple-500" />
                                 <span>{mentor.phoneNumber}</span>
                             </div>
-                            <div className="flex items-center text-gray-600">
-                                <GraduationCap size={18} className="mr-3 text-purple-500" />
-                                <span>{mentor.qualification}</span>
-                            </div>
+                            {mentor.education && (
+                                <div className="flex items-center text-gray-600">
+                                    <GraduationCap size={18} className="mr-3 text-purple-500" />
+                                    <span>{mentor.education}</span>
+                                </div>
+                            )}
                             <div className="flex items-center text-gray-600">
                                 <Briefcase size={18} className="mr-3 text-purple-500" />
                                 <span>Teaching Professional</span>
@@ -77,61 +92,62 @@ const AdminProfile = () => {
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                {/* Left Column - About & Links */}
+                {/* Left Column */}
                 <div className="md:col-span-2 space-y-6">
-                    <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
-                        <h3 className="text-lg font-semibold text-gray-800 mb-4">About Me</h3>
-                        <p className="text-gray-600 leading-relaxed">{mentor.about}</p>
-                    </div>
-
-                    <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
-                        <h3 className="text-lg font-semibold text-gray-800 mb-4">Social & Portfolio</h3>
-                        <div className="space-y-3">
-                            {mentor.linkedIn && (
-                                <a href={mentor.linkedIn} target="_blank" rel="noreferrer" className="flex items-center text-blue-600 hover:underline">
-                                    <Linkedin size={20} className="mr-3" />
-                                    LinkedIn Profile
-                                </a>
-                            )}
-                            {mentor.github && (
-                                <a href={mentor.github} target="_blank" rel="noreferrer" className="flex items-center text-gray-800 hover:underline">
-                                    <Github size={20} className="mr-3" />
-                                    GitHub Profile
-                                </a>
-                            )}
-                            {mentor.portfolio && (
-                                <a href={mentor.portfolio} target="_blank" rel="noreferrer" className="flex items-center text-purple-600 hover:underline">
-                                    <Globe size={20} className="mr-3" />
-                                    Portfolio Website
-                                </a>
-                            )}
+                    {mentor.about && (
+                        <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
+                            <h3 className="text-lg font-semibold text-gray-800 mb-4">About Me</h3>
+                            <p className="text-gray-600 leading-relaxed">{mentor.about}</p>
                         </div>
-                    </div>
+                    )}
+
+                    {(mentor.linkedIn || mentor.github || mentor.portfolio) && (
+                        <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
+                            <h3 className="text-lg font-semibold text-gray-800 mb-4">Social & Portfolio</h3>
+                            <div className="space-y-3">
+                                {mentor.linkedIn && (
+                                    <a href={mentor.linkedIn} target="_blank" rel="noreferrer" className="flex items-center text-blue-600 hover:underline">
+                                        <Linkedin size={20} className="mr-3" /> LinkedIn Profile
+                                    </a>
+                                )}
+                                {mentor.github && (
+                                    <a href={mentor.github} target="_blank" rel="noreferrer" className="flex items-center text-gray-800 hover:underline">
+                                        <Github size={20} className="mr-3" /> GitHub Profile
+                                    </a>
+                                )}
+                                {mentor.portfolio && (
+                                    <a href={mentor.portfolio} target="_blank" rel="noreferrer" className="flex items-center text-purple-600 hover:underline">
+                                        <Globe size={20} className="mr-3" /> Portfolio Website
+                                    </a>
+                                )}
+                            </div>
+                        </div>
+                    )}
                 </div>
 
-                {/* Right Column - Subjects & Languages */}
+                {/* Right Column */}
                 <div className="space-y-6">
-                    <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
-                        <h3 className="text-lg font-semibold text-gray-800 mb-4">Subjects Taught</h3>
-                        <div className="flex flex-wrap gap-2">
-                            {mentor.subjects.map((subject, index) => (
-                                <span key={index} className="px-3 py-1 bg-purple-50 text-purple-700 rounded-full text-sm font-medium">
-                                    {subject}
-                                </span>
-                            ))}
+                    {mentor.skills?.length > 0 && (
+                        <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
+                            <h3 className="text-lg font-semibold text-gray-800 mb-4">Subjects Taught</h3>
+                            <div className="flex flex-wrap gap-2">
+                                {mentor.skills.map((subject, i) => (
+                                    <span key={i} className="px-3 py-1 bg-purple-50 text-purple-700 rounded-full text-sm font-medium">{subject}</span>
+                                ))}
+                            </div>
                         </div>
-                    </div>
+                    )}
 
-                    <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
-                        <h3 className="text-lg font-semibold text-gray-800 mb-4">Languages</h3>
-                        <div className="flex flex-wrap gap-2">
-                            {mentor.languages.map((lang, index) => (
-                                <span key={index} className="px-3 py-1 bg-green-50 text-green-700 rounded-full text-sm font-medium">
-                                    {lang}
-                                </span>
-                            ))}
+                    {mentor.languages?.length > 0 && (
+                        <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
+                            <h3 className="text-lg font-semibold text-gray-800 mb-4">Languages</h3>
+                            <div className="flex flex-wrap gap-2">
+                                {mentor.languages.map((lang, i) => (
+                                    <span key={i} className="px-3 py-1 bg-green-50 text-green-700 rounded-full text-sm font-medium">{lang}</span>
+                                ))}
+                            </div>
                         </div>
-                    </div>
+                    )}
                 </div>
             </div>
         </div>

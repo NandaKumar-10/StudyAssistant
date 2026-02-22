@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import './Registration.css';
 
+const API = 'http://localhost:3000';
+
 function Registration() {
     const navigate = useNavigate();
     const [formData, setFormData] = useState({
@@ -10,9 +12,10 @@ function Registration() {
         phoneNumber: '',
         password: '',
         confirmPassword: '',
-        role: '', // 'student' | 'mentor'
+        role: '',
     });
     const [error, setError] = useState('');
+    const [loading, setLoading] = useState(false);
 
     const handleChange = (e) => {
         const { name, value } = e.target;
@@ -20,7 +23,7 @@ function Registration() {
         if (error) setError('');
     };
 
-    const handleSubmit = (e) => {
+    const handleSubmit = async (e) => {
         e.preventDefault();
         if (!formData.role) {
             setError('Please select whether you are a Student or a Mentor.');
@@ -30,14 +33,45 @@ function Registration() {
             setError('Passwords do not match.');
             return;
         }
-        // Save base info for the setup step
-        sessionStorage.setItem('reg_data', JSON.stringify({
-            name: formData.name,
-            email: formData.email,
-            phoneNumber: formData.phoneNumber,
-            role: formData.role,
-        }));
-        navigate('/setup');
+
+        setLoading(true);
+        try {
+            const res = await fetch(`${API}/api/auth/register`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    name: formData.name,
+                    email: formData.email,
+                    phoneNumber: formData.phoneNumber,
+                    password: formData.password,
+                    role: formData.role,
+                }),
+            });
+
+            const data = await res.json();
+            if (!res.ok) {
+                setError(data.message || 'Registration failed.');
+                return;
+            }
+
+            // Store token and user info
+            localStorage.setItem('token', data.token);
+            localStorage.setItem('user', JSON.stringify(data.user));
+
+            // Pass userId to setup step via sessionStorage
+            sessionStorage.setItem('reg_data', JSON.stringify({
+                userId: data.user.id,
+                name: data.user.name,
+                email: data.user.email,
+                role: data.user.role,
+            }));
+
+            navigate('/setup');
+        } catch (err) {
+            setError('Network error. Is the server running?');
+        } finally {
+            setLoading(false);
+        }
     };
 
     return (
@@ -158,8 +192,8 @@ function Registration() {
 
                         {error && <p className="reg-error">{error}</p>}
 
-                        <button type="submit" className="reg-submit">
-                            Create Account →
+                        <button type="submit" className="reg-submit" disabled={loading}>
+                            {loading ? 'Creating Account…' : 'Create Account →'}
                         </button>
                     </form>
                 </div>

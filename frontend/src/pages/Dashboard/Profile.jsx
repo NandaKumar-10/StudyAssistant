@@ -1,26 +1,36 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { User, Mail, Phone, Briefcase, GraduationCap, Linkedin, Github, Globe, MapPin } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { User, Mail, Phone, Briefcase, GraduationCap, Linkedin, Github, Globe } from 'lucide-react';
+
+const API = 'http://localhost:3000';
 
 const Profile = () => {
     const navigate = useNavigate();
+    const [user, setUser] = useState(null);
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState('');
 
-    // Mock user data - In a real app, this would come from a context or API
-    const user = {
-        name: "John Doe",
-        email: "john.doe@example.com",
-        phoneNumber: "1234567890",
-        role: "yes", // "yes" or "no" for experienced
-        experience: "5",
-        about: "Passionate full-stack developer with a love for clean code and modern technologies. Always eager to learn new things and solve complex problems.",
-        linkedIn: "https://linkedin.com/in/johndoe",
-        github: "https://github.com/johndoe",
-        portfolio: "https://johndoe.dev",
-        education: "Bachelor of Science in Computer Science",
-        skills: ["React.js", "Node.js", "Full Stack", "Cloud"],
-        languages: ["English", "Spanish"]
-    };
+    useEffect(() => {
+        const fetchProfile = async () => {
+            try {
+                const token = localStorage.getItem('token');
+                const res = await fetch(`${API}/api/user/me`, {
+                    headers: { Authorization: `Bearer ${token}` },
+                });
+                if (!res.ok) throw new Error('Failed to load profile.');
+                const data = await res.json();
+                setUser(data);
+            } catch (err) {
+                setError(err.message);
+            } finally {
+                setLoading(false);
+            }
+        };
+        fetchProfile();
+    }, []);
+
+    if (loading) return <div className="text-center py-20 text-gray-500">Loading profile…</div>;
+    if (error) return <div className="text-center py-20 text-red-500">{error}</div>;
 
     return (
         <div className="max-w-4xl mx-auto space-y-6">
@@ -49,7 +59,9 @@ const Profile = () => {
                     <div className="space-y-4">
                         <div>
                             <h2 className="text-2xl font-bold text-gray-900">{user.name}</h2>
-                            <p className="text-gray-500 font-medium">{user.role === 'yes' ? `Experienced Professional (${user.experience} years)` : 'Student / Learner'}</p>
+                            <p className="text-gray-500 font-medium">
+                                {user.experience ? `${user.experience} yrs experience` : 'Student / Learner'}
+                            </p>
                         </div>
 
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-4 border-t border-gray-100">
@@ -61,13 +73,15 @@ const Profile = () => {
                                 <Phone size={18} className="mr-3 text-purple-500" />
                                 <span>{user.phoneNumber}</span>
                             </div>
-                            <div className="flex items-center text-gray-600">
-                                <GraduationCap size={18} className="mr-3 text-purple-500" />
-                                <span>{user.education}</span>
-                            </div>
+                            {user.education && (
+                                <div className="flex items-center text-gray-600">
+                                    <GraduationCap size={18} className="mr-3 text-purple-500" />
+                                    <span>{user.education}</span>
+                                </div>
+                            )}
                             <div className="flex items-center text-gray-600">
                                 <Briefcase size={18} className="mr-3 text-purple-500" />
-                                <span>{user.role === 'yes' ? 'Professional' : 'Fresher'}</span>
+                                <span>{user.role === 'mentor' ? 'Mentor' : 'Student'}</span>
                             </div>
                         </div>
                     </div>
@@ -75,61 +89,62 @@ const Profile = () => {
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                {/* Left Column - About & Links */}
+                {/* Left Column */}
                 <div className="md:col-span-2 space-y-6">
-                    <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
-                        <h3 className="text-lg font-semibold text-gray-800 mb-4">About Me</h3>
-                        <p className="text-gray-600 leading-relaxed">{user.about}</p>
-                    </div>
-
-                    <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
-                        <h3 className="text-lg font-semibold text-gray-800 mb-4">Social & Portfolio</h3>
-                        <div className="space-y-3">
-                            {user.linkedIn && (
-                                <a href={user.linkedIn} target="_blank" rel="noreferrer" className="flex items-center text-blue-600 hover:underline">
-                                    <Linkedin size={20} className="mr-3" />
-                                    LinkedIn Profile
-                                </a>
-                            )}
-                            {user.github && (
-                                <a href={user.github} target="_blank" rel="noreferrer" className="flex items-center text-gray-800 hover:underline">
-                                    <Github size={20} className="mr-3" />
-                                    GitHub Profile
-                                </a>
-                            )}
-                            {user.portfolio && (
-                                <a href={user.portfolio} target="_blank" rel="noreferrer" className="flex items-center text-purple-600 hover:underline">
-                                    <Globe size={20} className="mr-3" />
-                                    Portfolio Website
-                                </a>
-                            )}
+                    {user.about && (
+                        <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
+                            <h3 className="text-lg font-semibold text-gray-800 mb-4">About Me</h3>
+                            <p className="text-gray-600 leading-relaxed">{user.about}</p>
                         </div>
-                    </div>
+                    )}
+
+                    {(user.linkedIn || user.github || user.portfolio) && (
+                        <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
+                            <h3 className="text-lg font-semibold text-gray-800 mb-4">Social & Portfolio</h3>
+                            <div className="space-y-3">
+                                {user.linkedIn && (
+                                    <a href={user.linkedIn} target="_blank" rel="noreferrer" className="flex items-center text-blue-600 hover:underline">
+                                        <Linkedin size={20} className="mr-3" /> LinkedIn Profile
+                                    </a>
+                                )}
+                                {user.github && (
+                                    <a href={user.github} target="_blank" rel="noreferrer" className="flex items-center text-gray-800 hover:underline">
+                                        <Github size={20} className="mr-3" /> GitHub Profile
+                                    </a>
+                                )}
+                                {user.portfolio && (
+                                    <a href={user.portfolio} target="_blank" rel="noreferrer" className="flex items-center text-purple-600 hover:underline">
+                                        <Globe size={20} className="mr-3" /> Portfolio Website
+                                    </a>
+                                )}
+                            </div>
+                        </div>
+                    )}
                 </div>
 
-                {/* Right Column - Skills & Languages */}
+                {/* Right Column */}
                 <div className="space-y-6">
-                    <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
-                        <h3 className="text-lg font-semibold text-gray-800 mb-4">Skills</h3>
-                        <div className="flex flex-wrap gap-2">
-                            {user.skills.map((skill, index) => (
-                                <span key={index} className="px-3 py-1 bg-purple-50 text-purple-700 rounded-full text-sm font-medium">
-                                    {skill}
-                                </span>
-                            ))}
+                    {user.skills?.length > 0 && (
+                        <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
+                            <h3 className="text-lg font-semibold text-gray-800 mb-4">Skills</h3>
+                            <div className="flex flex-wrap gap-2">
+                                {user.skills.map((skill, i) => (
+                                    <span key={i} className="px-3 py-1 bg-purple-50 text-purple-700 rounded-full text-sm font-medium">{skill}</span>
+                                ))}
+                            </div>
                         </div>
-                    </div>
+                    )}
 
-                    <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
-                        <h3 className="text-lg font-semibold text-gray-800 mb-4">Languages</h3>
-                        <div className="flex flex-wrap gap-2">
-                            {user.languages.map((lang, index) => (
-                                <span key={index} className="px-3 py-1 bg-green-50 text-green-700 rounded-full text-sm font-medium">
-                                    {lang}
-                                </span>
-                            ))}
+                    {user.languages?.length > 0 && (
+                        <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
+                            <h3 className="text-lg font-semibold text-gray-800 mb-4">Languages</h3>
+                            <div className="flex flex-wrap gap-2">
+                                {user.languages.map((lang, i) => (
+                                    <span key={i} className="px-3 py-1 bg-green-50 text-green-700 rounded-full text-sm font-medium">{lang}</span>
+                                ))}
+                            </div>
                         </div>
-                    </div>
+                    )}
                 </div>
             </div>
         </div>
