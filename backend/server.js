@@ -1,13 +1,18 @@
 require("dotenv").config();
 const express = require("express");
 const cors = require("cors");
+const http = require("http");
+const { Server } = require("socket.io");
+
 const connectDB = require("./db");
 const authRoutes = require("./routes/auth");
 const userRoutes = require("./routes/user");
-
+const { initializeSocket } = require("./socket");
 
 const app = express();
+const server = http.createServer(app);
 
+// Middleware
 app.use(cors());
 app.use(express.json());
 
@@ -22,7 +27,16 @@ app.get("/", (req, res) => {
     res.send("Backend is running 🚀");
 });
 
-app.listen(process.env.PORT || 3000, () => {
-    console.log(`Server started on port ${process.env.PORT || 3000}`);
+// Socket.io setup
+const io = new Server(server, {
+    cors: { origin: "*" }
 });
 
+initializeSocket(io);
+
+// Start server
+const PORT = process.env.PORT || 5000;
+
+server.listen(PORT, () => {
+    console.log(`🚀 Server running on http://localhost:${PORT}`);
+});

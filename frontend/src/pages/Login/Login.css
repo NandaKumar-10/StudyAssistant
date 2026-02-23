@@ -79,3 +79,41 @@
         padding: 30px;
     }
 }
+
+.login-error {
+    color: #dc2626;
+    background: rgba(220, 38, 38, 0.08);
+    border: 1px solid rgba(220, 38, 38, 0.2);
+    border-radius: 8px;
+    padding: 10px 14px;
+    font-size: 0.85rem;
+    margin: 0;
+    text-align: left;
+}
+
+.login-footer {
+    font-size: 0.85rem;
+    color: #9ca3af;
+    margin: 0 !important;
+}
+
+.login-footer a {
+    color: #7F00FF;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.login-footer a:hover {
+    text-decoration: underline;
+}
+
+.login-card button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    transform: none;
+}
+
+.login-card input:disabled {
+    background: #f9fafb;
+    cursor: not-allowed;
+}

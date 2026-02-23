@@ -1,48 +1,53 @@
-import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import './Login.css';
+import { useState } from "react";
+import { useNavigate } from "react-router-dom";
+import "./Login.css";
 
-const API = 'http://localhost:3000';
+const API = "http://localhost:5000";
 
 function Login() {
     const navigate = useNavigate();
-    const [formData, setFormData] = useState({ email: '', password: '' });
-    const [error, setError] = useState('');
+    const [formData, setFormData] = useState({ email: "", password: "" });
+    const [error, setError] = useState("");
     const [loading, setLoading] = useState(false);
 
     const handleChange = (e) => {
         const { name, value } = e.target;
-        setFormData({ ...formData, [name]: value });
-        if (error) setError('');
+        setFormData((prev) => ({ ...prev, [name]: value }));
+        if (error) setError("");
     };
 
     const handleSubmit = async (e) => {
         e.preventDefault();
         setLoading(true);
+        setError("");
+
         try {
             const res = await fetch(`${API}/api/auth/login`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
                 body: JSON.stringify(formData),
             });
 
             const data = await res.json();
+
             if (!res.ok) {
-                setError(data.message || 'Login failed.');
+                setError(data.message || "Login failed.");
                 return;
             }
 
-            localStorage.setItem('token', data.token);
-            localStorage.setItem('user', JSON.stringify(data.user));
+            // Store token
+            localStorage.setItem("token", data.token);
+            localStorage.setItem("user", JSON.stringify(data.user));
 
             // Navigate based on role
-            if (data.user.role === 'mentor') {
-                navigate('/admin');
+            if (data.user.role === "mentor") {
+                navigate("/admin");
             } else {
-                navigate('/dashboard');
+                navigate("/dashboard");
             }
+
         } catch (err) {
-            setError('Network error. Is the server running?');
+            setError("Could not connect to the server. Is the backend running?");
         } finally {
             setLoading(false);
         }
@@ -53,6 +58,7 @@ function Login() {
             <div className="login-card">
                 <h2>Welcome Back</h2>
                 <p>Please login to your account</p>
+
                 <form onSubmit={handleSubmit}>
                     <input
                         type="email"
@@ -61,7 +67,9 @@ function Login() {
                         placeholder="Email Address"
                         onChange={handleChange}
                         required
+                        disabled={loading}
                     />
+
                     <input
                         type="password"
                         name="password"
@@ -69,12 +77,19 @@ function Login() {
                         placeholder="Password"
                         onChange={handleChange}
                         required
+                        disabled={loading}
                     />
-                    {error && <p style={{ color: 'red', marginBottom: '8px', fontSize: '0.875rem' }}>{error}</p>}
+
+                    {error && <p className="login-error">{error}</p>}
+
                     <button type="submit" disabled={loading}>
-                        {loading ? 'Logging in…' : 'Login'}
+                        {loading ? "Signing in…" : "Login"}
                     </button>
                 </form>
+
+                <p className="login-footer">
+                    Don't have an account? <a href="/register">Register →</a>
+                </p>
             </div>
         </div>
     );

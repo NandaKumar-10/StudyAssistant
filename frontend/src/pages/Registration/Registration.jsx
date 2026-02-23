@@ -1,44 +1,49 @@
-import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import './Registration.css';
+import { useState } from "react";
+import { useNavigate } from "react-router-dom";
+import "./Registration.css";
 
-const API = 'http://localhost:3000';
+const API = "http://localhost:5000";
 
 function Registration() {
     const navigate = useNavigate();
     const [formData, setFormData] = useState({
-        name: '',
-        email: '',
-        phoneNumber: '',
-        password: '',
-        confirmPassword: '',
-        role: '',
+        name: "",
+        email: "",
+        phoneNumber: "",
+        password: "",
+        confirmPassword: "",
+        role: "",
     });
-    const [error, setError] = useState('');
+
+    const [error, setError] = useState("");
     const [loading, setLoading] = useState(false);
 
     const handleChange = (e) => {
         const { name, value } = e.target;
-        setFormData(prev => ({ ...prev, [name]: value }));
-        if (error) setError('');
+        setFormData((prev) => ({ ...prev, [name]: value }));
+        if (error) setError("");
     };
 
     const handleSubmit = async (e) => {
         e.preventDefault();
+
         if (!formData.role) {
-            setError('Please select whether you are a Student or a Mentor.');
+            setError("Please select whether you are a Student or a Mentor.");
             return;
         }
+
         if (formData.password !== formData.confirmPassword) {
-            setError('Passwords do not match.');
+            setError("Passwords do not match.");
             return;
         }
 
         setLoading(true);
+        setError("");
+
         try {
             const res = await fetch(`${API}/api/auth/register`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({
                     name: formData.name,
                     email: formData.email,
@@ -49,26 +54,31 @@ function Registration() {
             });
 
             const data = await res.json();
+
             if (!res.ok) {
-                setError(data.message || 'Registration failed.');
+                setError(data.message || "Registration failed.");
                 return;
             }
 
-            // Store token and user info
-            localStorage.setItem('token', data.token);
-            localStorage.setItem('user', JSON.stringify(data.user));
+            // Store token & user
+            localStorage.setItem("token", data.token);
+            localStorage.setItem("user", JSON.stringify(data.user));
 
-            // Pass userId to setup step via sessionStorage
-            sessionStorage.setItem('reg_data', JSON.stringify({
-                userId: data.user.id,
-                name: data.user.name,
-                email: data.user.email,
-                role: data.user.role,
-            }));
+            // Save info for setup step
+            sessionStorage.setItem(
+                "reg_data",
+                JSON.stringify({
+                    userId: data.user.id,
+                    name: data.user.name,
+                    email: data.user.email,
+                    role: data.user.role,
+                })
+            );
 
-            navigate('/setup');
+            navigate("/setup");
+
         } catch (err) {
-            setError('Network error. Is the server running?');
+            setError("Could not connect to the server. Is the backend running?");
         } finally {
             setLoading(false);
         }
@@ -77,7 +87,7 @@ function Registration() {
     return (
         <div className="reg-page">
             <div className="reg-card">
-                {/* Left decorative panel */}
+
                 <div className="reg-left">
                     <div className="reg-brand">
                         <div className="reg-brand-icon">✦</div>
@@ -91,12 +101,11 @@ function Registration() {
                         <div><span>95%</span><small>Satisfaction</small></div>
                     </div>
                     <p className="reg-login-hint">
-                        Already have an account?{' '}
+                        Already have an account?{" "}
                         <a href="/login">Sign in →</a>
                     </p>
                 </div>
 
-                {/* Right form panel */}
                 <div className="reg-right">
                     <div className="reg-form-header">
                         <h2>Create your account</h2>
@@ -104,6 +113,7 @@ function Registration() {
                     </div>
 
                     <form onSubmit={handleSubmit} className="reg-form">
+
                         <div className="reg-field">
                             <label>Full Name</label>
                             <input
@@ -165,23 +175,27 @@ function Registration() {
                             </div>
                         </div>
 
-                        {/* Role Selection */}
                         <div className="reg-field">
                             <label>I am joining as…</label>
                             <div className="role-cards">
                                 <button
                                     type="button"
-                                    className={`role-card ${formData.role === 'student' ? 'role-card--active' : ''}`}
-                                    onClick={() => setFormData(prev => ({ ...prev, role: 'student' }))}
+                                    className={`role-card ${formData.role === "student" ? "role-card--active" : ""}`}
+                                    onClick={() =>
+                                        setFormData((prev) => ({ ...prev, role: "student" }))
+                                    }
                                 >
                                     <span className="role-card-icon">🎓</span>
                                     <span className="role-card-title">Student</span>
                                     <span className="role-card-sub">I want to learn</span>
                                 </button>
+
                                 <button
                                     type="button"
-                                    className={`role-card ${formData.role === 'mentor' ? 'role-card--active' : ''}`}
-                                    onClick={() => setFormData(prev => ({ ...prev, role: 'mentor' }))}
+                                    className={`role-card ${formData.role === "mentor" ? "role-card--active" : ""}`}
+                                    onClick={() =>
+                                        setFormData((prev) => ({ ...prev, role: "mentor" }))
+                                    }
                                 >
                                     <span className="role-card-icon">👨‍🏫</span>
                                     <span className="role-card-title">Mentor</span>
@@ -193,8 +207,9 @@ function Registration() {
                         {error && <p className="reg-error">{error}</p>}
 
                         <button type="submit" className="reg-submit" disabled={loading}>
-                            {loading ? 'Creating Account…' : 'Create Account →'}
+                            {loading ? "Creating account…" : "Create Account →"}
                         </button>
+
                     </form>
                 </div>
             </div>

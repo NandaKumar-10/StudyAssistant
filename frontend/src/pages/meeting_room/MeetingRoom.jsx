@@ -1,41 +1,106 @@
-import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import './Meeting.css';
+import React, { useState, useRef, useEffect } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
 import { JitsiMeeting } from '@jitsi/react-sdk';
+import { io } from 'socket.io-client';
+import { jwtDecode } from 'jwt-decode';
+import './Meeting.css';
 
 const MeetingRoom = () => {
     const navigate = useNavigate();
-    const [messages, setMessages] = useState([
-        { id: 1, text: "Hey, are you ready for the meeting?", sender: "me", time: "10:00 AM" },
-        { id: 2, text: "Yes, I am setting up my environment now.", sender: "other", time: "10:01 AM" },
-        { id: 3, text: "Great! Let's discuss the project roadmap.", sender: "me", time: "10:02 AM" },
-        { id: 4, text: "Sure, let me share my screen in a bit.", sender: "other", time: "10:03 AM" },
-        { id: 5, text: "Okay, waiting.", sender: "me", time: "10:04 AM" },
-        { id: 6, text: "Can you hear me clearly?", sender: "other", time: "10:05 AM" },
-        { id: 7, text: "Yes, clear as day!", sender: "me", time: "10:05 AM" },
-        { id: 8, text: "Perfect. Let's start with the frontend tasks.", sender: "other", time: "10:06 AM" },
-        { id: 9, text: "I'll take the chat component.", sender: "me", time: "10:07 AM" },
-        { id: 10, text: "Cool, I'll handle the backend API.", sender: "other", time: "10:08 AM" },
-    ]);
+    const { meetingId } = useParams();
+
+    const [messages, setMessages] = useState([]);
+    const [input, setInput] = useState("");
+    const [connected, setConnected] = useState(false);
+    const [roomUsers, setRoomUsers] = useState(0);
+    const [displayName, setDisplayName] = useState("User");
+
+    const socketRef = useRef(null);
+    const messagesEndRef = useRef(null);
+    const myUserId = useRef(null);
+
+    useEffect(() => {
+        if (!meetingId) return;
+
+        const token = localStorage.getItem("token");
+        if (!token) {
+            navigate("/login");
+            return;
+        }
+
+        try {
+            const payload = jwtDecode(token);
+            myUserId.current = payload.id || payload._id || payload.sub;
+            if (payload.name) setDisplayName(payload.name);
+        } catch (e) {
+            console.warn("Could not decode token:", e);
+        }
+
+        socketRef.current = io("http://localhost:5000", {
+            auth: { token }
+        });
+
+        socketRef.current.on("connect", () => {
+            setConnected(true);
+            socketRef.current.emit("join-meeting", meetingId);
+        });
+
+        socketRef.current.on("disconnect", () => setConnected(false));
+        socketRef.current.on("receive-message", (msg) => {
+            setMessages(prev => [...prev, msg]);
+        });
+
+        socketRef.current.on("room-users", (count) => setRoomUsers(count));
+
+        socketRef.current.on("kicked-from-meeting", (kickedMeetingId) => {
+            if (kickedMeetingId === meetingId) {
+                alert("You have been removed from this meeting.");
+                navigate(-1);
+            }
+        });
+
+        return () => {
+            socketRef.current?.disconnect();
+        };
+    }, [meetingId]);
+
+    useEffect(() => {
+        messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+    }, [messages]);
+
+    const sendMessage = () => {
+        if (!input.trim() || !socketRef.current) return;
+        socketRef.current.emit("send-message", { meetingId, text: input });
+        setInput("");
+    };
+
+    const handleKeyDown = (e) => {
+        if (e.key === "Enter" && !e.shiftKey) {
+            e.preventDefault();
+            sendMessage();
+        }
+    };
 
     return (
         <div className="meeting-room-container">
             <button className="back-button" onClick={() => navigate(-1)}>
                 &larr; Back
             </button>
-            <div className='left-video'>
+
+            {/* ── Left: Jitsi Video ── */}
+            <div className="left-video">
                 <JitsiMeeting
                     domain="meet.jit.si"
-                    roomName="DSARoom1_UniqueRoomId"
+                    roomName={meetingId}
                     configOverwrite={{
                         startWithAudioMuted: true,
-                        disableModeration: true,
+                        disableModeration: false,
                     }}
                     interfaceConfigOverwrite={{
                         DISABLE_JOIN_LEAVE_NOTIFICATIONS: true,
                     }}
                     userInfo={{
-                        displayName: "Your Name",
+                        displayName: displayName
                     }}
                     getIFrameRef={(iframeRef) => {
                         iframeRef.style.height = '100%';
@@ -43,24 +108,77 @@ const MeetingRoom = () => {
                     }}
                 />
             </div>
-            <div className='right-chat'>
-                <h2>Chat</h2>
-                <div className='top-chat'>
-                    {messages.map((msg) => (
-                        <div className={`message-row ${msg.sender === "me" ? "left" : "right"}`} key={msg.id}>
-                            <p className='text'>{msg.text}</p>
-                            <span className='time'>{msg.time}</span>
+
+            {/* ── Right: Live Chat ── */}
+            <div className="right-chat">
+
+                <div className="chat-header">
+                    <h2>💬 Live Chat</h2>
+                    <div className="chat-header-meta">
+                        <span className="room-tag">#{meetingId}</span>
+                        <span className={`status-pill ${connected ? "online" : "offline"}`}>
+                            <span className={`status-dot ${connected ? "online" : "offline"}`} />
+                            {connected ? `${roomUsers} online` : "Connecting…"}
+                        </span>
+                    </div>
+                </div>
+
+                <div className="top-chat">
+                    {messages.length === 0 && (
+                        <div className="empty-chat">
+                            <span>🗨️</span>
+                            <p>No messages yet. Say hello!</p>
                         </div>
-                    ))}
+                    )}
+
+                    {messages.map((msg, index) => {
+                        const isMine = msg.senderId === myUserId.current;
+                        return (
+                            <div
+                                key={index}
+                                className={`message-row ${isMine ? "right" : "left"}`}
+                            >
+                                <p className="text">{msg.text}</p>
+                                <span className="time">
+                                    {msg.timestamp
+                                        ? new Date(msg.timestamp).toLocaleTimeString([], {
+                                            hour: "2-digit",
+                                            minute: "2-digit"
+                                        })
+                                        : ""}
+                                </span>
+                            </div>
+                        );
+                    })}
+                    <div ref={messagesEndRef} />
                 </div>
-                <div className='input-area'>
-                    <input type="text" placeholder='Type a message...' />
-                    <button>Send</button>
+
+                <div className="input-area">
+                    <input
+                        type="text"
+                        id="chat-input"
+                        value={input}
+                        placeholder={connected ? "Type a message…" : "Connecting…"}
+                        onChange={(e) => setInput(e.target.value)}
+                        onKeyDown={handleKeyDown}
+                        disabled={!connected}
+                    />
+                    <button
+                        onClick={sendMessage}
+                        disabled={!connected || !input.trim()}
+                    >
+                        Send
+                    </button>
                 </div>
-                <div className='bottom-summary'>
+
+                <div className="bottom-summary">
                     <h2>Summary</h2>
-                    <p>The meeting was about the project roadmap and the frontend and backend tasks.</p>
+                    <p>
+                        This meeting supports real-time chat and live video interaction.
+                        Room: <strong>{meetingId}</strong>
+                    </p>
                 </div>
+
             </div>
         </div>
     );

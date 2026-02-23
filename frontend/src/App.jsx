@@ -41,7 +41,7 @@ function App() {
           { path: "profile", element: <AdminProfile /> },
           { path: "edit-profile", element: <AdminEditProfile /> },
           { path: "schedule", element: <AdminSchedule /> },
-          { path: "meetings", element: <MeetingRoom /> },
+          { path: "meetings/:meetingId", element: <MeetingRoom /> },
           { path: "chats", element: <MentorChats /> },
         ],
       },
@@ -58,7 +58,7 @@ function App() {
         element: <Login />,
       },
       {
-        path: "/meeting",
+        path: "/meeting/:meetingId",
         element: <MeetingRoom />,
       },
       {
@@ -74,7 +74,7 @@ function App() {
           { path: "edit-profile", element: <EditProfile /> },
           { path: "free-learning", element: <FreeLearning /> },
           { path: "quizzes", element: <Quizzes /> },
-          { path: "meetings", element: <MeetingRoom /> },
+          { path: "meetings/:meetingId", element: <MeetingRoom /> },
           { path: "history", element: <History /> },
           { path: "chats", element: <Chats /> },
           { path: "connect", element: <Connect /> },
