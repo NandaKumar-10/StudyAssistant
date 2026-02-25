@@ -37,13 +37,13 @@ router.get("/me", protect, async (req, res) => {
 router.put("/me", protect, async (req, res) => {
     try {
         const { _id, role } = req.user;
-        const { name, phoneNumber, about, skills, education, experience, languages, linkedIn, github, portfolio } = req.body;
+        const { name, phoneNumber, about, skills, education, experience, languages, linkedIn, github, portfolio, topicsToTeach, topicsToLearn, bio } = req.body;
 
         // Update base User fields (name, phone)
         await User.findByIdAndUpdate(_id, { name, phoneNumber });
 
         // Update profile
-        const profileData = { about, skills, education, languages, linkedIn, github, portfolio };
+        const profileData = { about, skills, education, languages, linkedIn, github, portfolio, topicsToTeach: topicsToTeach || [], bio: bio || '' };
         if (role === "mentor") {
             await MentorProfile.findOneAndUpdate(
                 { userId: _id },
@@ -53,7 +53,7 @@ router.put("/me", protect, async (req, res) => {
         } else {
             await StudentProfile.findOneAndUpdate(
                 { userId: _id },
-                profileData,
+                { ...profileData, topicsToLearn: topicsToLearn || [] },
                 { upsert: true, returnDocument: 'after' }
             );
         }
@@ -66,16 +66,28 @@ router.put("/me", protect, async (req, res) => {
 });
 
 // ─── GET /api/user/all ────────────────────────────────────────────────────────
-// Returns all users (students and mentors) with basic info
+// Returns all users (students and mentors) with basic info + topic fields
 router.get("/all", protect, async (req, res) => {
     try {
         const users = await User.find({}, "name email role");
 
-        const formattedUsers = users.map(u => ({
-            id: u._id,
-            name: u.name,
-            username: `@${u.email.split('@')[0]}`,
-            role: u.role,
+        const formattedUsers = await Promise.all(users.map(async (u) => {
+            let profile = null;
+            if (u.role === "mentor") {
+                profile = await MentorProfile.findOne({ userId: u._id }, "skills topicsToTeach bio");
+            } else {
+                profile = await StudentProfile.findOne({ userId: u._id }, "skills topicsToTeach topicsToLearn bio");
+            }
+            return {
+                id: u._id,
+                name: u.name,
+                username: `@${u.email.split('@')[0]}`,
+                role: u.role,
+                skills: profile?.skills || [],
+                topicsToTeach: profile?.topicsToTeach || [],
+                topicsToLearn: profile?.topicsToLearn || [],
+                bio: profile?.bio || '',
+            };
         }));
 
         res.json(formattedUsers);

@@ -62,7 +62,10 @@ const AdminProfile = () => {
                     <div className="space-y-4">
                         <div>
                             <h2 className="text-2xl font-bold text-gray-900">{mentor.name}</h2>
-                            <p className="text-gray-500 font-medium">
+                            {mentor.bio && (
+                                <p className="text-sm text-gray-500 mt-0.5 italic">{mentor.bio}</p>
+                            )}
+                            <p className="text-gray-500 font-medium mt-1">
                                 {mentor.experience ? `${mentor.experience} yrs experience` : 'Mentor'}
                             </p>
                         </div>

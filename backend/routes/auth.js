@@ -72,7 +72,10 @@ router.post("/setup", async (req, res) => {
             linkedIn,
             github,
             portfolio,
-            idCardUrl
+            idCardUrl,
+            topicsToTeach,
+            topicsToLearn,
+            bio,
         } = req.body;
 
         if (!userId || !role) {
@@ -92,7 +95,9 @@ router.post("/setup", async (req, res) => {
                 linkedIn,
                 github,
                 portfolio,
-                idCardUrl
+                idCardUrl,
+                topicsToTeach: topicsToTeach || [],
+                bio: bio || '',
             });
         } else {
             profile = await StudentProfile.create({
@@ -103,7 +108,10 @@ router.post("/setup", async (req, res) => {
                 languages,
                 linkedIn,
                 github,
-                portfolio
+                portfolio,
+                topicsToTeach: topicsToTeach || [],
+                topicsToLearn: topicsToLearn || [],
+                bio: bio || '',
             });
         }
 

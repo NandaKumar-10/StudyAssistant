@@ -6,7 +6,7 @@ import { cn } from '@/lib/utils';
 import { io } from 'socket.io-client';
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
-const STORAGE_KEY = 'sa_chat_contacts';
+const API = import.meta.env.VITE_API_URL;
 
 const RoleBadge = ({ role, size = 'sm' }) => (
     <span className={cn(
@@ -93,28 +93,32 @@ const Chats = () => {
         };
     }, [token, currentUser?.id, selectedId]);
 
-    // ─── Contact Management ────────────────────────────────────────────────────
-    const mergeContacts = () => {
+    // ─── Contact Management — fetch from DB ────────────────────────────────────
+    const fetchContacts = async () => {
+        if (!token) return;
         try {
-            const added = JSON.parse(localStorage.getItem(STORAGE_KEY + '_data') || '[]');
-            return added;
-        } catch {
-            return [];
+            const res = await fetch(`${API}/api/contact/list`, {
+                headers: { Authorization: `Bearer ${token}` },
+            });
+            if (res.ok) {
+                const data = await res.json();
+                // Preserve local block state across refreshes
+                setContacts(prev => data.map(c => ({
+                    ...c,
+                    blocked: prev.find(p => p.id === c.id)?.blocked ?? false,
+                })));
+            }
+        } catch (err) {
+            console.error('Failed to fetch contacts:', err);
         }
     };
 
     useEffect(() => {
-        setContacts(mergeContacts());
-        const sync = () => setContacts(mergeContacts());
-        window.addEventListener('storage', sync);
-        window.addEventListener('focus', sync);
-        window.addEventListener('contactsUpdated', sync);
-        return () => {
-            window.removeEventListener('storage', sync);
-            window.removeEventListener('focus', sync);
-            window.removeEventListener('contactsUpdated', sync);
-        };
-    }, []);
+        fetchContacts();
+        const onUpdate = () => fetchContacts();
+        window.addEventListener('contactsUpdated', onUpdate);
+        return () => window.removeEventListener('contactsUpdated', onUpdate);
+    }, [token]);
 
     // ─── Join Chat and Fetch History ───
     useEffect(() => {
@@ -155,12 +159,22 @@ const Chats = () => {
         setInput('');
     };
 
-    const toggleBlock = () => {
-        const updatedContacts = contacts.map(c =>
-            c.id === selectedId ? { ...c, blocked: !c.blocked } : c
-        );
-        setContacts(updatedContacts);
-        localStorage.setItem(STORAGE_KEY + '_data', JSON.stringify(updatedContacts));
+    const toggleBlock = async () => {
+        if (!selectedId) return;
+        try {
+            const res = await fetch(`${API}/api/contact/block/${selectedId}`, {
+                method: 'PUT',
+                headers: { Authorization: `Bearer ${token}` },
+            });
+            if (res.ok) {
+                const { blocked } = await res.json();
+                setContacts(prev =>
+                    prev.map(c => c.id === selectedId ? { ...c, blocked } : c)
+                );
+            }
+        } catch (err) {
+            console.error('Failed to toggle block:', err);
+        }
     };
 
     // Scroll to bottom on message load

@@ -47,14 +47,16 @@ const initializePersonalSocket = (io) => {
         socket.on('fetch-chat-history', async ({ senderId, receiverId }) => {
             const roomId = [senderId, receiverId].sort().join("_");
             try {
+                const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
                 const history = await PersonalMessage.find({
                     $or: [
                         { sender: senderId, receiver: receiverId },
                         { sender: receiverId, receiver: senderId }
-                    ]
+                    ],
+                    timeStamp: { $gte: thirtyDaysAgo }
                 })
                     .sort({ timeStamp: 1 })
-                    .limit(50);
+                    .limit(200);
 
                 socket.emit('chat-history', history);
             } catch (err) {

@@ -59,8 +59,11 @@ const Profile = () => {
                     <div className="space-y-4">
                         <div>
                             <h2 className="text-2xl font-bold text-gray-900">{user.name}</h2>
-                            <p className="text-gray-500 font-medium">
-                                {user.experience ? `${user.experience} yrs experience` : 'Student / Learner'}
+                            {user.bio && (
+                                <p className="text-sm text-gray-500 mt-0.5 italic">{user.bio}</p>
+                            )}
+                            <p className="text-gray-500 font-medium mt-1">
+                                {user.role === 'mentor' && user.experience ? `${user.experience} yrs experience` : user.role === 'mentor' ? 'Mentor' : 'Student'}
                             </p>
                         </div>
 
@@ -89,7 +92,7 @@ const Profile = () => {
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                {/* Left Column */}
+                {/* Left Column — richer content */}
                 <div className="md:col-span-2 space-y-6">
                     {user.about && (
                         <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
@@ -98,9 +101,31 @@ const Profile = () => {
                         </div>
                     )}
 
+                    {user.topicsToTeach?.length > 0 && (
+                        <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
+                            <h3 className="text-lg font-semibold text-gray-800 mb-4">🎓 What I Teach</h3>
+                            <div className="flex flex-wrap gap-2">
+                                {user.topicsToTeach.map((t, i) => (
+                                    <span key={i} className="px-3 py-1 bg-indigo-50 text-indigo-700 rounded-full text-sm font-medium">{t}</span>
+                                ))}
+                            </div>
+                        </div>
+                    )}
+
+                    {user.topicsToLearn?.length > 0 && (
+                        <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
+                            <h3 className="text-lg font-semibold text-gray-800 mb-4">📖 What I Want to Learn</h3>
+                            <div className="flex flex-wrap gap-2">
+                                {user.topicsToLearn.map((t, i) => (
+                                    <span key={i} className="px-3 py-1 bg-green-50 text-green-700 rounded-full text-sm font-medium">{t}</span>
+                                ))}
+                            </div>
+                        </div>
+                    )}
+
                     {(user.linkedIn || user.github || user.portfolio) && (
                         <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
-                            <h3 className="text-lg font-semibold text-gray-800 mb-4">Social & Portfolio</h3>
+                            <h3 className="text-lg font-semibold text-gray-800 mb-4">Social &amp; Portfolio</h3>
                             <div className="space-y-3">
                                 {user.linkedIn && (
                                     <a href={user.linkedIn} target="_blank" rel="noreferrer" className="flex items-center text-blue-600 hover:underline">
@@ -122,7 +147,7 @@ const Profile = () => {
                     )}
                 </div>
 
-                {/* Right Column */}
+                {/* Right Column — compact chip lists */}
                 <div className="space-y-6">
                     {user.skills?.length > 0 && (
                         <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
