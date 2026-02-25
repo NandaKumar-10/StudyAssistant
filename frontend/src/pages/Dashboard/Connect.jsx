@@ -3,7 +3,6 @@ import { Search, UserPlus, Check, Loader2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 const API = import.meta.env.VITE_API_URL;
-const STORAGE_KEY = 'sa_chat_contacts';
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 const RoleBadge = ({ role }) => (
@@ -11,39 +10,29 @@ const RoleBadge = ({ role }) => (
         'inline-flex items-center text-xs font-bold px-2.5 py-0.5 rounded-full uppercase tracking-wide',
         role === 'mentor' ? 'bg-purple-100 text-purple-700' : 'bg-blue-100 text-blue-700'
     )}>
-        {role === 'mentor' ? '👨‍🏫 Mentor' : '🎓 Student'}
+        {role === 'mentor' ? '👨🏫 Mentor' : '🎓 Student'}
     </span>
 );
 
-const getStoredContactIds = () => {
-    try {
-        return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
-    } catch {
-        return [];
-    }
-};
+const getInitials = (name = '') =>
+    name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2);
 
 // ─── Card ─────────────────────────────────────────────────────────────────────
 const UserCard = ({ user, isAdded, onAdd }) => {
     const [selected, setSelected] = useState(false);
+    const [adding, setAdding] = useState(false);
 
     const handleCardClick = () => {
         if (!isAdded) setSelected(prev => !prev);
     };
 
-    const handleAdd = (e) => {
+    const handleAdd = async (e) => {
         e.stopPropagation();
-        onAdd(user);
+        setAdding(true);
+        await onAdd(user);
+        setAdding(false);
         setSelected(false);
     };
-
-    // Generate initials for avatar
-    const initials = user.name
-        .split(' ')
-        .map(n => n[0])
-        .join('')
-        .toUpperCase()
-        .slice(0, 2);
 
     return (
         <div
@@ -63,7 +52,7 @@ const UserCard = ({ user, isAdded, onAdd }) => {
                     'w-11 h-11 rounded-full flex items-center justify-center text-sm font-bold flex-shrink-0',
                     user.role === 'mentor' ? 'bg-purple-200 text-purple-800' : 'bg-blue-100 text-blue-700'
                 )}>
-                    {initials}
+                    {getInitials(user.name)}
                 </div>
                 <div className="min-w-0">
                     <p className="text-base font-semibold text-gray-900 truncate">{user.name}</p>
@@ -74,7 +63,47 @@ const UserCard = ({ user, isAdded, onAdd }) => {
                 </div>
             </div>
 
-            {/* Add to Contacts — shown on click, or "Added" if already added */}
+            {/* Bio */}
+            {user.bio && (
+                <p className="text-sm text-gray-500 leading-relaxed">{user.bio}</p>
+            )}
+
+            {/* Subjects / Skills */}
+            {user.subjects?.length > 0 && (
+                <div>
+                    <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-1">
+                        {user.role === 'mentor' ? 'Teaches' : 'Knows'}
+                    </p>
+                    <div className="flex flex-wrap gap-1">
+                        {user.subjects.slice(0, 5).map((s, i) => (
+                            <span key={i} className="text-xs px-2.5 py-0.5 bg-purple-50 text-purple-700 rounded-full font-medium">
+                                {s}
+                            </span>
+                        ))}
+                        {user.subjects.length > 5 && (
+                            <span className="text-xs px-2 py-0.5 bg-gray-100 text-gray-500 rounded-full">
+                                +{user.subjects.length - 5}
+                            </span>
+                        )}
+                    </div>
+                </div>
+            )}
+
+            {/* Wants to Learn (students only) */}
+            {user.prefersToLearn && (
+                <div>
+                    <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-1">Wants to Learn</p>
+                    <div className="flex flex-wrap gap-1">
+                        {user.prefersToLearn.split(', ').map((t, i) => (
+                            <span key={i} className="text-xs px-2.5 py-0.5 bg-green-50 text-green-700 rounded-full font-medium">
+                                {t}
+                            </span>
+                        ))}
+                    </div>
+                </div>
+            )}
+
+            {/* Add to Contacts */}
             {isAdded ? (
                 <div className="flex items-center justify-center gap-1.5 py-1.5 text-xs font-semibold text-green-700 bg-green-100 rounded-lg">
                     <Check size={13} />
@@ -83,10 +112,11 @@ const UserCard = ({ user, isAdded, onAdd }) => {
             ) : selected ? (
                 <button
                     onClick={handleAdd}
-                    className="mt-1 w-full flex items-center justify-center gap-2 py-1.5 text-xs font-semibold text-white bg-purple-600 hover:bg-purple-700 rounded-lg transition-colors animate-in fade-in slide-in-from-bottom-1 duration-200"
+                    disabled={adding}
+                    className="mt-1 w-full flex items-center justify-center gap-2 py-1.5 text-xs font-semibold text-white bg-purple-600 hover:bg-purple-700 rounded-lg transition-colors disabled:opacity-60"
                 >
-                    <UserPlus size={13} />
-                    Add to Contacts
+                    {adding ? <Loader2 size={13} className="animate-spin" /> : <UserPlus size={13} />}
+                    {adding ? 'Adding…' : 'Add to Contacts'}
                 </button>
             ) : (
                 <p className="text-[10px] text-gray-300 text-center mt-1">Click to add</p>
@@ -101,57 +131,69 @@ const Connect = () => {
     const [loading, setLoading] = useState(true);
     const [filter, setFilter] = useState('all');
     const [search, setSearch] = useState('');
-    const [addedIds, setAddedIds] = useState(getStoredContactIds);
+    const [addedIds, setAddedIds] = useState([]);
 
+    const token = localStorage.getItem('token');
+    const currentUser = JSON.parse(localStorage.getItem('user') || 'null');
+
+    // Fetch all users and pre-load already-added contacts
     useEffect(() => {
-        const fetchUsers = async () => {
+        const fetchAll = async () => {
             try {
-                const token = localStorage.getItem('token');
-                const res = await fetch(`${API}/api/user/all`, {
-                    headers: {
-                        'Authorization': `Bearer ${token}`
-                    }
-                });
-                if (res.ok) {
-                    const data = await res.json();
-                    setUsers(data);
-                }
+                const [usersRes, contactsRes] = await Promise.all([
+                    fetch(`${API}/api/user/all`, { headers: { Authorization: `Bearer ${token}` } }),
+                    fetch(`${API}/api/contact/list`, { headers: { Authorization: `Bearer ${token}` } }),
+                ]);
+
+                const usersData = usersRes.ok ? await usersRes.json() : [];
+                const contactsData = contactsRes.ok ? await contactsRes.json() : [];
+
+                // Pre-mark already-added IDs
+                setAddedIds(contactsData.map(c => c.id));
+
+                // Map and filter out the logged-in user
+                const currentId = currentUser?.id || currentUser?._id;
+                const mapped = usersData
+                    .filter(u => u.id !== currentId && u.id?.toString() !== currentId?.toString())
+                    .map(u => ({
+                        id: u.id,
+                        name: u.name,
+                        username: u.username,
+                        role: u.role,
+                        subjects: u.topicsToTeach?.length ? u.topicsToTeach : (u.skills || []),
+                        prefersToLearn: (u.role !== 'mentor' && u.topicsToLearn?.length)
+                            ? u.topicsToLearn.join(', ')
+                            : null,
+                        bio: u.bio || null,
+                    }));
+                setUsers(mapped);
             } catch (err) {
-                console.error('Failed to fetch users:', err);
+                console.error('Connect fetch error:', err);
             } finally {
                 setLoading(false);
             }
         };
+        fetchAll();
+    }, [token]);
 
-        fetchUsers();
-    }, []);
-
-    const handleAdd = (user) => {
-        const updated = [...addedIds, user.id];
-        setAddedIds(updated);
-
-        // Build a contact object compatible with Chats.jsx and persist it
-        const initials = user.name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2);
-        const existing = JSON.parse(localStorage.getItem(STORAGE_KEY + '_data') || '[]');
-        const alreadyThere = existing.some(c => c.id === user.id);
-        if (!alreadyThere) {
-            const newContact = {
-                id: user.id,
-                name: user.name,
-                username: user.username,
-                role: user.role,
-                avatar: initials,
-                lastMessage: '',
-                time: '',
-                unread: 0,
-                blocked: false,
-            };
-            localStorage.setItem(STORAGE_KEY + '_data', JSON.stringify([...existing, newContact]));
+    const handleAdd = async (user) => {
+        try {
+            const res = await fetch(`${API}/api/contact/add`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    Authorization: `Bearer ${token}`,
+                },
+                body: JSON.stringify({ contactUserId: user.id }),
+            });
+            if (res.ok) {
+                setAddedIds(prev => [...prev, user.id]);
+                // Notify Chats page that contacts changed
+                window.dispatchEvent(new Event('contactsUpdated'));
+            }
+        } catch (err) {
+            console.error('Failed to add contact:', err);
         }
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
-
-        // Notify Chats.jsx in the same tab immediately
-        window.dispatchEvent(new Event('contactsUpdated'));
     };
 
     const filtered = users.filter(u => {
@@ -159,9 +201,13 @@ const Connect = () => {
             filter === 'all' ||
             (filter === 'students' && u.role === 'student') ||
             (filter === 'mentors' && u.role === 'mentor');
+        const q = search.toLowerCase();
         const matchSearch =
-            u.name.toLowerCase().includes(search.toLowerCase()) ||
-            u.username.toLowerCase().includes(search.toLowerCase());
+            !q ||
+            u.name.toLowerCase().includes(q) ||
+            u.username.toLowerCase().includes(q) ||
+            u.subjects?.some(s => s.toLowerCase().includes(q)) ||
+            u.prefersToLearn?.toLowerCase().includes(q);
         return matchRole && matchSearch;
     });
 
@@ -173,9 +219,9 @@ const Connect = () => {
 
     if (loading) {
         return (
-            <div className="w-full flex flex-col items-center justify-center py-20 text-gray-400">
-                <Loader2 className="w-8 h-8 animate-spin text-purple-600 mb-4" />
-                <p className="text-sm">Finding people to connect with...</p>
+            <div className="flex flex-col items-center justify-center py-32 text-gray-400 gap-3">
+                <Loader2 size={36} className="animate-spin text-purple-400" />
+                <p className="text-sm">Loading community…</p>
             </div>
         );
     }
@@ -211,12 +257,22 @@ const Connect = () => {
                     <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
                     <input
                         type="text"
-                        placeholder="Search by name or username..."
+                        placeholder="Search by name or skill..."
                         value={search}
                         onChange={e => setSearch(e.target.value)}
                         className="w-full pl-9 pr-3 py-2 bg-white border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-purple-400"
                     />
                 </div>
+            </div>
+
+            {/* Legend */}
+            <div className="flex items-center gap-4 text-xs text-gray-500">
+                <span className="flex items-center gap-1.5">
+                    <span className="w-3 h-3 rounded-full bg-purple-200 inline-block"></span> Mentor
+                </span>
+                <span className="flex items-center gap-1.5">
+                    <span className="w-3 h-3 rounded-full bg-blue-100 inline-block"></span> Student
+                </span>
             </div>
 
             {/* Grid */}

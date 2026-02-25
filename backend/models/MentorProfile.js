@@ -11,6 +11,8 @@ const mentorProfileSchema = new mongoose.Schema(
         linkedIn: { type: String, default: "" },
         github: { type: String, default: "" },
         portfolio: { type: String, default: "" },
+        topicsToTeach: { type: [String], default: [] },
+        bio: { type: String, default: "" },
         idCardUrl: { type: String, default: "" },
     },
     { timestamps: true }
