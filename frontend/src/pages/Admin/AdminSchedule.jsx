@@ -61,9 +61,7 @@ const AdminSchedule = () => {
     const navigate = useNavigate();
 
     const handleJoinMeeting = (classId) => {
-        // In a real app, we might pass the classId to the meeting room or generate a unique URL,
-        // but for now we'll route to the common admin meetings page.
-        navigate('/admin/meetings');
+        navigate(`/admin/meetings/${classId}`);
     };
 
     const getStatusColor = (status) => {

@@ -1,11 +1,10 @@
+const mongoose = require("mongoose");
 
-
-import mongoose from "mongoose";
 const meetingSchema = new mongoose.Schema({
-    meetingId: { type: String, unique: true },
+    meetingId: { type: String, unique: true, required: true },
+    title: { type: String, default: "Meeting" },
     owner: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
     participants: [{ type: mongoose.Schema.Types.ObjectId, ref: "User" }]
+}, { timestamps: true });
 
-});
-
-export default mongoose.model("Meeting", meetingSchema);
+module.exports = mongoose.model("Meeting", meetingSchema);

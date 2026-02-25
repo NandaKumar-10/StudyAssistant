@@ -7,7 +7,9 @@ const { Server } = require("socket.io");
 const connectDB = require("./db");
 const authRoutes = require("./routes/auth");
 const userRoutes = require("./routes/user");
+const meetingRoutes = require("./routes/meetings");
 const { initializeSocket } = require("./socket");
+const initializePersonalSocket = require("./personalsockets");
 
 const app = express();
 const server = http.createServer(app);
@@ -22,6 +24,7 @@ connectDB();
 // Routes
 app.use("/api/auth", authRoutes);
 app.use("/api/user", userRoutes);
+app.use("/api/meetings", meetingRoutes);
 
 app.get("/", (req, res) => {
     res.send("Backend is running 🚀");
@@ -33,6 +36,7 @@ const io = new Server(server, {
 });
 
 initializeSocket(io);
+initializePersonalSocket(io);
 
 // Start server
 const PORT = process.env.PORT || 5000;

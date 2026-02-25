@@ -6,7 +6,9 @@ const connectDB = async () => {
         console.log(`MongoDB Connected: ${conn.connection.host}`);
     } catch (error) {
         console.error(`MongoDB connection error: ${error.message}`);
-        process.exit(1);
+        console.error("⚠️  Server will continue running but DB features won't work.");
+        console.error("   → If using Atlas, whitelist your IP at: https://cloud.mongodb.com");
+        // Don't exit — let the server stay up for Jitsi-only meetings
     }
 };
 

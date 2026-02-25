@@ -4,7 +4,7 @@ import SkillSelector from '../../components/SkillSelector/SillSelector';
 import LanguageSelector from '../../components/LanguageSelector/LanguageSelector';
 import { Save, X } from 'lucide-react';
 
-const API = 'http://localhost:3000';
+const API = import.meta.env.VITE_API_URL;
 
 const AdminEditProfile = () => {
     const navigate = useNavigate();

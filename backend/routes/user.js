@@ -65,4 +65,24 @@ router.put("/me", protect, async (req, res) => {
     }
 });
 
+// ─── GET /api/user/all ────────────────────────────────────────────────────────
+// Returns all users (students and mentors) with basic info
+router.get("/all", protect, async (req, res) => {
+    try {
+        const users = await User.find({}, "name email role");
+
+        const formattedUsers = users.map(u => ({
+            id: u._id,
+            name: u.name,
+            username: `@${u.email.split('@')[0]}`,
+            role: u.role,
+        }));
+
+        res.json(formattedUsers);
+    } catch (err) {
+        console.error(err);
+        res.status(500).json({ message: "Failed to fetch users." });
+    }
+});
+
 module.exports = router;

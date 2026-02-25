@@ -1,91 +1,13 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
-    Search, Send, Ban, CheckCircle2, Lock, ChevronRight, MessageCircle, Phone, Video, MoreVertical
+    Search, Send, Ban, CheckCircle2, Lock, MessageCircle, Phone, Video, MoreVertical
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { io } from 'socket.io-client';
 
-// ─── Mock Data ────────────────────────────────────────────────────────────────
-const mockContacts = [
-    {
-        id: 1,
-        name: 'Dr. Sarah Collins',
-        username: '@sarahcollins',
-        role: 'mentor',
-        lastMessage: "Sure, let's schedule a session for Friday!",
-        time: '10:42 AM',
-        unread: 2,
-        blocked: false,
-        avatar: 'SC',
-    },
-    {
-        id: 2,
-        name: 'Raj Mehta',
-        username: '@rajmehta',
-        role: 'student',
-        lastMessage: 'Did you finish the React assignment?',
-        time: '9:15 AM',
-        unread: 0,
-        blocked: false,
-        avatar: 'RM',
-    },
-    {
-        id: 3,
-        name: 'Prof. Alan Wright',
-        username: '@alanwright',
-        role: 'mentor',
-        lastMessage: 'Check the resources I shared in the session.',
-        time: 'Yesterday',
-        unread: 0,
-        blocked: false,
-        avatar: 'AW',
-    },
-    {
-        id: 4,
-        name: 'Priya Sharma',
-        username: '@priyasharma',
-        role: 'student',
-        lastMessage: 'Thanks for the notes!',
-        time: 'Yesterday',
-        unread: 0,
-        blocked: false,
-        avatar: 'PS',
-    },
-    {
-        id: 5,
-        name: 'Kevin Das',
-        username: '@kevindas',
-        role: 'student',
-        lastMessage: 'Hey, are you free this weekend?',
-        time: 'Mon',
-        unread: 0,
-        blocked: true,
-        avatar: 'KD',
-    },
-];
+// ─── Helpers ──────────────────────────────────────────────────────────────────
+const STORAGE_KEY = 'sa_chat_contacts';
 
-// Initial messages per contact id
-const initialMessages = {
-    1: [
-        { id: 1, from: 'them', text: 'Hi! I reviewed your assignment — well done overall.', time: '10:30 AM' },
-        { id: 2, from: 'me', text: 'Thank you, Dr. Collins! I had a question about chapter 5.', time: '10:35 AM' },
-        { id: 3, from: 'them', text: 'Sure, let\'s schedule a session for Friday!', time: '10:42 AM' },
-    ],
-    2: [
-        { id: 1, from: 'them', text: 'Hey! Did you start the React assignment?', time: '9:00 AM' },
-        { id: 2, from: 'me', text: 'Yeah, almost done with it!', time: '9:10 AM' },
-        { id: 3, from: 'them', text: 'Did you finish the React assignment?', time: '9:15 AM' },
-    ],
-    3: [
-        { id: 1, from: 'them', text: 'Check the resources I shared in the session.', time: 'Yesterday' },
-    ],
-    4: [
-        { id: 1, from: 'me', text: 'Here are my notes from today!', time: 'Yesterday' },
-        { id: 2, from: 'them', text: 'Thanks for the notes!', time: 'Yesterday' },
-    ],
-    5: [],
-};
-
-// ─── Role Badge ───────────────────────────────────────────────────────────────
 const RoleBadge = ({ role, size = 'sm' }) => (
     <span className={cn(
         'inline-flex items-center font-semibold rounded-full tracking-wide uppercase',
@@ -98,7 +20,6 @@ const RoleBadge = ({ role, size = 'sm' }) => (
     </span>
 );
 
-// ─── Avatar ────────────────────────────────────────────────────────────────────
 const Avatar = ({ initials, role, size = 10 }) => (
     <div className={cn(
         `w-${size} h-${size} rounded-full flex items-center justify-center font-bold text-sm flex-shrink-0`,
@@ -108,34 +29,86 @@ const Avatar = ({ initials, role, size = 10 }) => (
     </div>
 );
 
-// ─── Merge contacts from Connect page (localStorage) ────────────────────────
-const STORAGE_KEY = 'sa_chat_contacts';
-
-const mergeContacts = () => {
-    try {
-        const added = JSON.parse(localStorage.getItem(STORAGE_KEY + '_data') || '[]');
-        const existingIds = new Set(mockContacts.map(c => c.id));
-        const newOnes = added.filter(c => !existingIds.has(c.id));
-        return [...mockContacts, ...newOnes];
-    } catch {
-        return mockContacts;
-    }
-};
-
 // ─── Main Component ────────────────────────────────────────────────────────────
 const Chats = () => {
-    const [contacts, setContacts] = useState(mergeContacts);
+    // Current User from localStorage
+    const currentUser = JSON.parse(localStorage.getItem('user') || 'null');
+    const token = localStorage.getItem('token');
+
+    const [contacts, setContacts] = useState([]);
     const [selectedId, setSelectedId] = useState(null);
-    const [messages, setMessages] = useState(initialMessages);
+    const [messagesByContact, setMessagesByContact] = useState({});
     const [input, setInput] = useState('');
     const [search, setSearch] = useState('');
 
-    // Re-merge whenever localStorage is updated (e.g., after adding from Connect)
+    const socketRef = useRef(null);
+    const scrollRef = useRef(null);
+
+    // ─── Socket Initialization ────────────────────────────────────────────────
     useEffect(() => {
+        if (!token) return;
+
+        // Use the personal namespace
+        socketRef.current = io(`${import.meta.env.VITE_API_URL}/personal`, {
+            auth: { token }
+        });
+
+        socketRef.current.on('connect', () => {
+            console.log('Connected to personal chat');
+        });
+
+        socketRef.current.on('receive-private-message', (msg) => {
+            const otherUser = msg.sender === currentUser?.id ? msg.receiver : msg.sender;
+
+            setMessagesByContact(prev => ({
+                ...prev,
+                [otherUser]: [...(prev[otherUser] || []), msg]
+            }));
+
+            // Auto-scroll if it's the current chat
+            if (otherUser === selectedId) {
+                setTimeout(() => scrollRef.current?.scrollIntoView({ behavior: 'smooth' }), 100);
+            }
+        });
+
+        socketRef.current.on('chat-history', (history) => {
+            if (history.length > 0) {
+                // Determine which contact this history belongs to
+                const firstMsg = history[0];
+                const otherUser = firstMsg.sender === currentUser?.id ? firstMsg.receiver : firstMsg.sender;
+
+                setMessagesByContact(prev => ({
+                    ...prev,
+                    [otherUser]: history
+                }));
+            }
+        });
+
+        socketRef.current.on('connect_error', (err) => {
+            console.error('Socket connection error:', err.message);
+        });
+
+        return () => {
+            socketRef.current?.disconnect();
+        };
+    }, [token, currentUser?.id, selectedId]);
+
+    // ─── Contact Management ────────────────────────────────────────────────────
+    const mergeContacts = () => {
+        try {
+            const added = JSON.parse(localStorage.getItem(STORAGE_KEY + '_data') || '[]');
+            return added;
+        } catch {
+            return [];
+        }
+    };
+
+    useEffect(() => {
+        setContacts(mergeContacts());
         const sync = () => setContacts(mergeContacts());
         window.addEventListener('storage', sync);
         window.addEventListener('focus', sync);
-        window.addEventListener('contactsUpdated', sync); // same-tab sync
+        window.addEventListener('contactsUpdated', sync);
         return () => {
             window.removeEventListener('storage', sync);
             window.removeEventListener('focus', sync);
@@ -143,8 +116,23 @@ const Chats = () => {
         };
     }, []);
 
+    // ─── Join Chat and Fetch History ───
+    useEffect(() => {
+        if (selectedId && socketRef.current && currentUser?.id) {
+            socketRef.current.emit('join-chat', {
+                senderId: currentUser.id,
+                receiverId: selectedId
+            });
+            socketRef.current.emit('fetch-chat-history', {
+                senderId: currentUser.id,
+                receiverId: selectedId
+            });
+        }
+    }, [selectedId, currentUser?.id]);
+
+    // ─── UI State Helpers ───
     const selectedContact = contacts.find(c => c.id === selectedId) || null;
-    const currentMessages = selectedId ? (messages[selectedId] || []) : [];
+    const currentMessages = selectedId ? (messagesByContact[selectedId] || []) : [];
 
     const filteredContacts = contacts.filter(c =>
         c.name.toLowerCase().includes(search.toLowerCase()) ||
@@ -152,29 +140,33 @@ const Chats = () => {
     );
 
     const handleSend = () => {
-        if (!input.trim() || !selectedId || selectedContact?.blocked) return;
-        const newMsg = {
-            id: Date.now(),
-            from: 'me',
-            text: input.trim(),
-            time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        if (!input.trim() || !selectedId || selectedContact?.blocked || !socketRef.current) return;
+
+        const messageData = {
+            senderId: currentUser.id,
+            receiverId: selectedId,
+            text: input.trim()
         };
-        setMessages(prev => ({
-            ...prev,
-            [selectedId]: [...(prev[selectedId] || []), newMsg],
-        }));
-        // Update contact last message
-        setContacts(prev => prev.map(c =>
-            c.id === selectedId ? { ...c, lastMessage: input.trim(), time: 'Just now', unread: 0 } : c
-        ));
+
+        socketRef.current.emit('send-private-message', messageData);
+
+        // Optimistic UI update could go here, but we wait for 'receive-private-message' 
+        // which the server broadasts back to the room anyway.
         setInput('');
     };
 
     const toggleBlock = () => {
-        setContacts(prev => prev.map(c =>
+        const updatedContacts = contacts.map(c =>
             c.id === selectedId ? { ...c, blocked: !c.blocked } : c
-        ));
+        );
+        setContacts(updatedContacts);
+        localStorage.setItem(STORAGE_KEY + '_data', JSON.stringify(updatedContacts));
     };
+
+    // Scroll to bottom on message load
+    useEffect(() => {
+        scrollRef.current?.scrollIntoView({ behavior: 'smooth' });
+    }, [currentMessages]);
 
     return (
         <div className="w-full h-[calc(100vh-theme(spacing.24))] flex flex-col">
@@ -187,7 +179,6 @@ const Chats = () => {
 
                 {/* ── Left: Contact List ── */}
                 <div className="w-96 flex-shrink-0 border-r border-gray-100 flex flex-col">
-                    {/* Search */}
                     <div className="p-3 border-b border-gray-100">
                         <div className="relative">
                             <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
@@ -201,15 +192,16 @@ const Chats = () => {
                         </div>
                     </div>
 
-                    {/* Contacts */}
                     <ul className="flex-1 overflow-y-auto divide-y divide-gray-50">
-                        {filteredContacts.map(contact => (
+                        {filteredContacts.length === 0 ? (
+                            <div className="p-8 text-center text-gray-400 text-sm">
+                                No contacts yet. Go to <span className="text-purple-600 font-medium">Connect</span> to find people!
+                            </div>
+                        ) : filteredContacts.map(contact => (
                             <li
                                 key={contact.id}
                                 onClick={() => {
                                     setSelectedId(contact.id);
-                                    // clear unread
-                                    setContacts(prev => prev.map(c => c.id === contact.id ? { ...c, unread: 0 } : c));
                                 }}
                                 className={cn(
                                     'flex items-center gap-3 px-4 py-3.5 cursor-pointer transition-colors',
@@ -225,22 +217,16 @@ const Chats = () => {
                                 </div>
 
                                 <div className="flex-1 min-w-0">
-                                    {/* Name + badge + time on same row */}
                                     <div className="flex items-center justify-between gap-1">
                                         <div className="flex items-center gap-1.5 min-w-0">
                                             <span className="text-sm font-semibold text-gray-900 truncate">{contact.name}</span>
                                             <RoleBadge role={contact.role} />
                                         </div>
                                         <div className="flex items-center gap-1 flex-shrink-0">
-                                            {contact.unread > 0 && (
-                                                <span className="bg-purple-600 text-white text-[10px] font-bold rounded-full w-4 h-4 flex items-center justify-center">
-                                                    {contact.unread}
-                                                </span>
-                                            )}
-                                            <span className="text-[11px] text-gray-400 whitespace-nowrap">{contact.time}</span>
+                                            <span className="text-[11px] text-gray-400 whitespace-nowrap">{contact.time || 'New'}</span>
                                         </div>
                                     </div>
-                                    <p className="text-xs text-gray-400 truncate mt-1">{contact.lastMessage}</p>
+                                    <p className="text-xs text-gray-400 truncate mt-1">{contact.lastMessage || 'Start a conversation'}</p>
                                 </div>
                             </li>
                         ))}
@@ -250,7 +236,6 @@ const Chats = () => {
                 {/* ── Right: Chat Window ── */}
                 <div className="flex-1 flex flex-col">
                     {!selectedContact ? (
-                        // Empty state
                         <div className="flex-1 flex flex-col items-center justify-center text-center p-8 text-gray-400">
                             <div className="w-16 h-16 bg-purple-50 rounded-full flex items-center justify-center mb-4">
                                 <MessageCircle size={32} className="text-purple-300" />
@@ -260,7 +245,6 @@ const Chats = () => {
                         </div>
                     ) : (
                         <>
-                            {/* Chat header */}
                             <div className="flex items-center justify-between px-5 py-3 border-b border-gray-100 bg-white">
                                 <div className="flex items-center gap-3">
                                     <Avatar initials={selectedContact.avatar} role={selectedContact.role} size={10} />
@@ -273,7 +257,6 @@ const Chats = () => {
                                     </div>
                                 </div>
 
-                                {/* Actions */}
                                 <div className="flex items-center gap-2">
                                     <button
                                         onClick={toggleBlock}
@@ -292,7 +275,6 @@ const Chats = () => {
                                 </div>
                             </div>
 
-                            {/* Blocked banner */}
                             {selectedContact.blocked && (
                                 <div className="flex items-center gap-2 bg-red-50 border-b border-red-100 px-5 py-2 text-sm text-red-600">
                                     <Lock size={14} />
@@ -307,48 +289,53 @@ const Chats = () => {
                                         <p>No messages yet. Say hello! 👋</p>
                                     </div>
                                 ) : (
-                                    currentMessages.map(msg => (
+                                    currentMessages.map((msg, idx) => (
                                         <div
-                                            key={msg.id}
-                                            className={cn('flex gap-2 items-end', msg.from === 'me' ? 'justify-end' : 'justify-start')}
+                                            key={msg._id || idx}
+                                            className={cn('flex gap-2 items-end', msg.sender === currentUser?.id ? 'justify-end' : 'justify-start')}
                                         >
-                                            {msg.from === 'them' && (
+                                            {msg.sender !== currentUser?.id && (
                                                 <Avatar initials={selectedContact.avatar} role={selectedContact.role} size={7} />
                                             )}
                                             <div className={cn(
                                                 'max-w-xs lg:max-w-md px-4 py-2.5 rounded-2xl text-sm shadow-sm',
-                                                msg.from === 'me'
+                                                msg.sender === currentUser?.id
                                                     ? 'bg-purple-600 text-white rounded-br-sm'
                                                     : 'bg-white text-gray-800 border border-gray-100 rounded-bl-sm'
                                             )}>
                                                 <p>{msg.text}</p>
-                                                <p className={cn('text-[10px] mt-1', msg.from === 'me' ? 'text-purple-200 text-right' : 'text-gray-400')}>{msg.time}</p>
+                                                <p className={cn('text-[10px] mt-1', msg.sender === currentUser?.id ? 'text-purple-200 text-right' : 'text-gray-400')}>
+                                                    {new Date(msg.timeStamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                                                </p>
                                             </div>
                                         </div>
                                     ))
                                 )}
+                                <div ref={scrollRef} />
                             </div>
 
                             {/* Input */}
                             <div className="px-4 py-3 border-t border-gray-100 bg-white">
-                                <div className="flex items-center gap-3">
+                                <form
+                                    onSubmit={(e) => { e.preventDefault(); handleSend(); }}
+                                    className="flex items-center gap-3"
+                                >
                                     <input
                                         type="text"
                                         placeholder={selectedContact.blocked ? 'Unblock to send messages...' : 'Type a message...'}
                                         disabled={selectedContact.blocked}
                                         value={input}
                                         onChange={e => setInput(e.target.value)}
-                                        onKeyDown={e => e.key === 'Enter' && handleSend()}
                                         className="flex-1 px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-purple-400 disabled:opacity-50 disabled:cursor-not-allowed"
                                     />
                                     <button
-                                        onClick={handleSend}
+                                        type="submit"
                                         disabled={selectedContact.blocked || !input.trim()}
                                         className="p-2.5 bg-purple-600 hover:bg-purple-700 text-white rounded-xl transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
                                     >
                                         <Send size={18} />
                                     </button>
-                                </div>
+                                </form>
                             </div>
                         </>
                     )}

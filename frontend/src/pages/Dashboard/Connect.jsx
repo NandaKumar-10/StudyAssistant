@@ -1,80 +1,9 @@
 import React, { useState, useEffect } from 'react';
-import { Search, UserPlus, Check } from 'lucide-react';
+import { Search, UserPlus, Check, Loader2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
-// ─── Mock Data ────────────────────────────────────────────────────────────────
-const mockUsers = [
-    {
-        id: 1,
-        name: 'Dr. Sarah Collins',
-        username: '@sarahcollins',
-        role: 'mentor',
-        avatar: 'SC',
-        subjects: ['React.js', 'Node.js', 'Machine Learning'],
-        prefersToLearn: null,
-        bio: 'Ph.D. in CS · Full Stack & AI Expert',
-    },
-    {
-        id: 2,
-        name: 'Raj Mehta',
-        username: '@rajmehta',
-        role: 'student',
-        avatar: 'RM',
-        subjects: ['HTML', 'CSS', 'JavaScript'],
-        prefersToLearn: 'React.js, TypeScript',
-        bio: '2nd Year · Web Dev Enthusiast',
-    },
-    {
-        id: 3,
-        name: 'Prof. Alan Wright',
-        username: '@alanwright',
-        role: 'mentor',
-        avatar: 'AW',
-        subjects: ['Data Structures', 'Algorithms', 'Cloud Computing'],
-        prefersToLearn: null,
-        bio: '10 yrs experience · DSA & Cloud Mentor',
-    },
-    {
-        id: 4,
-        name: 'Priya Sharma',
-        username: '@priyasharma',
-        role: 'student',
-        avatar: 'PS',
-        subjects: ['Python', 'Data Analysis'],
-        prefersToLearn: 'Machine Learning, Deep Learning',
-        bio: '3rd Year · Aspiring Data Scientist',
-    },
-    {
-        id: 5,
-        name: 'Kevin Das',
-        username: '@kevindas',
-        role: 'student',
-        avatar: 'KD',
-        subjects: ['Java', 'Spring Boot'],
-        prefersToLearn: 'Microservices, Docker',
-        bio: 'Final Year · Backend Dev',
-    },
-    {
-        id: 6,
-        name: 'Ananya Nair',
-        username: '@ananyanair',
-        role: 'student',
-        avatar: 'AN',
-        subjects: ['React.js', 'Figma', 'UI/UX'],
-        prefersToLearn: 'Next.js, GraphQL',
-        bio: 'Frontend Focused · Design-first Dev',
-    },
-    {
-        id: 7,
-        name: 'Prof. Lin Wei',
-        username: '@linwei',
-        role: 'mentor',
-        avatar: 'LW',
-        subjects: ['Cybersecurity', 'Ethical Hacking', 'Linux'],
-        prefersToLearn: null,
-        bio: 'Security Expert · 7 yrs Mentoring',
-    },
-];
+const API = import.meta.env.VITE_API_URL;
+const STORAGE_KEY = 'sa_chat_contacts';
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 const RoleBadge = ({ role }) => (
@@ -85,8 +14,6 @@ const RoleBadge = ({ role }) => (
         {role === 'mentor' ? '👨‍🏫 Mentor' : '🎓 Student'}
     </span>
 );
-
-const STORAGE_KEY = 'sa_chat_contacts';
 
 const getStoredContactIds = () => {
     try {
@@ -110,6 +37,14 @@ const UserCard = ({ user, isAdded, onAdd }) => {
         setSelected(false);
     };
 
+    // Generate initials for avatar
+    const initials = user.name
+        .split(' ')
+        .map(n => n[0])
+        .join('')
+        .toUpperCase()
+        .slice(0, 2);
+
     return (
         <div
             onClick={handleCardClick}
@@ -128,7 +63,7 @@ const UserCard = ({ user, isAdded, onAdd }) => {
                     'w-11 h-11 rounded-full flex items-center justify-center text-sm font-bold flex-shrink-0',
                     user.role === 'mentor' ? 'bg-purple-200 text-purple-800' : 'bg-blue-100 text-blue-700'
                 )}>
-                    {user.avatar}
+                    {initials}
                 </div>
                 <div className="min-w-0">
                     <p className="text-base font-semibold text-gray-900 truncate">{user.name}</p>
@@ -138,37 +73,6 @@ const UserCard = ({ user, isAdded, onAdd }) => {
                     <RoleBadge role={user.role} />
                 </div>
             </div>
-
-            {/* Bio */}
-            <p className="text-sm text-gray-500 leading-relaxed">{user.bio}</p>
-
-            {/* Subjects */}
-            <div>
-                <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-1">
-                    {user.role === 'mentor' ? 'Teaches' : 'Knows'}
-                </p>
-                <div className="flex flex-wrap gap-1">
-                    {user.subjects.map((s, i) => (
-                        <span key={i} className="text-xs px-2.5 py-0.5 bg-purple-50 text-purple-700 rounded-full font-medium">
-                            {s}
-                        </span>
-                    ))}
-                </div>
-            </div>
-
-            {/* Prefers to Learn (students only) */}
-            {user.prefersToLearn && (
-                <div>
-                    <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-1">Wants to Learn</p>
-                    <div className="flex flex-wrap gap-1">
-                        {user.prefersToLearn.split(', ').map((t, i) => (
-                            <span key={i} className="text-xs px-2.5 py-0.5 bg-green-50 text-green-700 rounded-full font-medium">
-                                {t}
-                            </span>
-                        ))}
-                    </div>
-                </div>
-            )}
 
             {/* Add to Contacts — shown on click, or "Added" if already added */}
             {isAdded ? (
@@ -193,15 +97,41 @@ const UserCard = ({ user, isAdded, onAdd }) => {
 
 // ─── Main Component ───────────────────────────────────────────────────────────
 const Connect = () => {
+    const [users, setUsers] = useState([]);
+    const [loading, setLoading] = useState(true);
     const [filter, setFilter] = useState('all');
     const [search, setSearch] = useState('');
     const [addedIds, setAddedIds] = useState(getStoredContactIds);
+
+    useEffect(() => {
+        const fetchUsers = async () => {
+            try {
+                const token = localStorage.getItem('token');
+                const res = await fetch(`${API}/api/user/all`, {
+                    headers: {
+                        'Authorization': `Bearer ${token}`
+                    }
+                });
+                if (res.ok) {
+                    const data = await res.json();
+                    setUsers(data);
+                }
+            } catch (err) {
+                console.error('Failed to fetch users:', err);
+            } finally {
+                setLoading(false);
+            }
+        };
+
+        fetchUsers();
+    }, []);
 
     const handleAdd = (user) => {
         const updated = [...addedIds, user.id];
         setAddedIds(updated);
 
         // Build a contact object compatible with Chats.jsx and persist it
+        const initials = user.name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2);
         const existing = JSON.parse(localStorage.getItem(STORAGE_KEY + '_data') || '[]');
         const alreadyThere = existing.some(c => c.id === user.id);
         if (!alreadyThere) {
@@ -210,7 +140,7 @@ const Connect = () => {
                 name: user.name,
                 username: user.username,
                 role: user.role,
-                avatar: user.avatar,
+                avatar: initials,
                 lastMessage: '',
                 time: '',
                 unread: 0,
@@ -224,23 +154,31 @@ const Connect = () => {
         window.dispatchEvent(new Event('contactsUpdated'));
     };
 
-    const filtered = mockUsers.filter(u => {
+    const filtered = users.filter(u => {
         const matchRole =
             filter === 'all' ||
             (filter === 'students' && u.role === 'student') ||
             (filter === 'mentors' && u.role === 'mentor');
         const matchSearch =
             u.name.toLowerCase().includes(search.toLowerCase()) ||
-            u.username.toLowerCase().includes(search.toLowerCase()) ||
-            u.subjects.some(s => s.toLowerCase().includes(search.toLowerCase()));
+            u.username.toLowerCase().includes(search.toLowerCase());
         return matchRole && matchSearch;
     });
 
     const filterBtns = [
-        { key: 'all', label: `All (${mockUsers.length})` },
-        { key: 'students', label: `Students (${mockUsers.filter(u => u.role === 'student').length})` },
-        { key: 'mentors', label: `Mentors (${mockUsers.filter(u => u.role === 'mentor').length})` },
+        { key: 'all', label: `All (${users.length})` },
+        { key: 'students', label: `Students (${users.filter(u => u.role === 'student').length})` },
+        { key: 'mentors', label: `Mentors (${users.filter(u => u.role === 'mentor').length})` },
     ];
+
+    if (loading) {
+        return (
+            <div className="w-full flex flex-col items-center justify-center py-20 text-gray-400">
+                <Loader2 className="w-8 h-8 animate-spin text-purple-600 mb-4" />
+                <p className="text-sm">Finding people to connect with...</p>
+            </div>
+        );
+    }
 
     return (
         <div className="w-full space-y-6">
@@ -273,22 +211,12 @@ const Connect = () => {
                     <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
                     <input
                         type="text"
-                        placeholder="Search by name or skill..."
+                        placeholder="Search by name or username..."
                         value={search}
                         onChange={e => setSearch(e.target.value)}
                         className="w-full pl-9 pr-3 py-2 bg-white border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-purple-400"
                     />
                 </div>
-            </div>
-
-            {/* Legend */}
-            <div className="flex items-center gap-4 text-xs text-gray-500">
-                <span className="flex items-center gap-1.5">
-                    <span className="w-3 h-3 rounded-full bg-purple-200 inline-block"></span> Mentor
-                </span>
-                <span className="flex items-center gap-1.5">
-                    <span className="w-3 h-3 rounded-full bg-blue-100 inline-block"></span> Student
-                </span>
             </div>
 
             {/* Grid */}

@@ -74,6 +74,7 @@ function App() {
           { path: "edit-profile", element: <EditProfile /> },
           { path: "free-learning", element: <FreeLearning /> },
           { path: "quizzes", element: <Quizzes /> },
+          { path: "meetings", element: <MeetingRoom /> },
           { path: "meetings/:meetingId", element: <MeetingRoom /> },
           { path: "history", element: <History /> },
           { path: "chats", element: <Chats /> },
