@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Calendar, Clock, BookOpen, Award, CheckCircle, Video, TrendingUp, BarChart } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -44,6 +44,47 @@ const mockEngagement = {
 const History = () => {
     const [activeTab, setActiveTab] = useState('all'); // 'all', 'quizzes', 'meetings'
     const [expandedMeeting, setExpandedMeeting] = useState(null);
+
+    // Dynamic Quiz History State
+    const [quizHistory, setQuizHistory] = useState([]);
+    const [loadingQuizzes, setLoadingQuizzes] = useState(true);
+
+    useEffect(() => {
+        const fetchHistory = async () => {
+            try {
+                const token = localStorage.getItem("token");
+                const res = await axios.get("http://localhost:5000/api/quiz/history", {
+                    headers: { Authorization: `Bearer ${token}` }
+                });
+
+                // Format the DB history into history objects for mapping
+                const formattedHistory = res.data.map((session) => {
+                    const maxScore = session.history.length * 10 || 10;
+                    const passMark = maxScore * 0.7; // 70% to pass
+                    const dateObj = new Date(session.createdAt);
+
+                    return {
+                        id: session._id,
+                        title: session.topicId.toUpperCase(),
+                        score: session.score,
+                        maxScore: maxScore,
+                        date: dateObj.toLocaleDateString(),
+                        duration: `${session.history.length * 1.5} mins`, // Estimate time spent based on questions count
+                        status: session.score >= passMark ? 'Passed' : 'Needs Review',
+                        completed: session.completed
+                    };
+                });
+
+                setQuizHistory(formattedHistory);
+            } catch (err) {
+                console.error("Error fetching quiz history:", err);
+            } finally {
+                setLoadingQuizzes(false);
+            }
+        };
+
+        fetchHistory();
+    }, []);
 
     const toggleMeetingSummary = (id) => {
         if (expandedMeeting === id) {
@@ -181,59 +222,72 @@ const History = () => {
                         {/* Quizzes Section */}
                         {(activeTab === 'all' || activeTab === 'quizzes') && (
                             <div className="space-y-4">
-                                {(activeTab === 'all' && mockQuizzes.length > 0) && (
+                                {(activeTab === 'all' && quizHistory.length > 0) && (
                                     <h3 className="text-sm font-bold text-gray-400 uppercase tracking-wider mb-2">Past Quizzes</h3>
                                 )}
-                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                    {mockQuizzes.map(quiz => (
-                                        <div key={`quiz-${quiz.id}`} className="border border-gray-100 rounded-xl p-5 hover:border-purple-200 hover:shadow-sm transition-all group bg-white">
-                                            <div className="flex justify-between items-start mb-3">
-                                                <div className="flex items-center space-x-3">
-                                                    <div className={cn(
-                                                        "p-2 rounded-lg",
-                                                        quiz.score >= 80 ? "bg-green-50 text-green-600" : "bg-yellow-50 text-yellow-600"
-                                                    )}>
-                                                        <CheckCircle size={20} />
-                                                    </div>
-                                                    <div>
-                                                        <h4 className="font-bold text-gray-900 group-hover:text-purple-700 transition-colors">{quiz.title}</h4>
-                                                        <div className="flex items-center text-xs text-gray-500 mt-1 space-x-3">
-                                                            <span className="flex items-center"><Calendar size={12} className="mr-1" /> {quiz.date}</span>
-                                                            <span className="flex items-center"><Clock size={12} className="mr-1" /> {quiz.duration}</span>
+
+                                {loadingQuizzes ? (
+                                    <div className="text-center py-4 text-gray-500">Loading your history...</div>
+                                ) : (
+                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                        {quizHistory.map(quiz => (
+                                            <div key={`quiz-${quiz.id}`} className="border border-gray-100 rounded-xl p-5 hover:border-purple-200 hover:shadow-sm transition-all group bg-white">
+                                                <div className="flex justify-between items-start mb-3">
+                                                    <div className="flex items-center space-x-3">
+                                                        <div className={cn(
+                                                            "p-2 rounded-lg",
+                                                            quiz.score >= (quiz.maxScore * 0.7) ? "bg-green-50 text-green-600" : "bg-yellow-50 text-yellow-600"
+                                                        )}>
+                                                            <CheckCircle size={20} />
+                                                        </div>
+                                                        <div>
+                                                            <h4 className="font-bold text-gray-900 group-hover:text-purple-700 transition-colors">{quiz.title} Quiz</h4>
+                                                            <div className="flex items-center text-xs text-gray-500 mt-1 space-x-3">
+                                                                <span className="flex items-center"><Calendar size={12} className="mr-1" /> {quiz.date}</span>
+                                                                <span className="flex items-center"><Clock size={12} className="mr-1" /> {quiz.duration}</span>
+                                                            </div>
                                                         </div>
                                                     </div>
                                                 </div>
-                                            </div>
 
-                                            <div className="mt-4 flex items-end justify-between">
-                                                <div>
-                                                    <div className="text-xs text-gray-500 mb-1 font-medium text-uppercase">Score</div>
-                                                    <div className="flex items-baseline space-x-1">
+                                                <div className="mt-4 flex items-end justify-between">
+                                                    <div>
+                                                        <div className="text-xs text-gray-500 mb-1 font-medium uppercase tracking-wider">Score</div>
+                                                        <div className="flex items-baseline space-x-1">
+                                                            <span className={cn(
+                                                                "text-2xl font-bold",
+                                                                quiz.score >= (quiz.maxScore * 0.7) ? "text-green-600" : "text-yellow-600"
+                                                            )}>{quiz.score}</span>
+                                                            <span className="text-gray-400 font-medium">/{quiz.maxScore}</span>
+                                                        </div>
+                                                    </div>
+
+                                                    <div className="flex flex-col items-end gap-1">
                                                         <span className={cn(
-                                                            "text-2xl font-bold",
-                                                            quiz.score >= 80 ? "text-green-600" : "text-yellow-600"
-                                                        )}>{quiz.score}</span>
-                                                        <span className="text-gray-400 font-medium">/{quiz.maxScore}</span>
+                                                            "px-2.5 py-1 text-xs font-bold rounded-full",
+                                                            quiz.status === 'Passed' ? "bg-green-100 text-green-800" : "bg-yellow-100 text-yellow-800"
+                                                        )}>
+                                                            {quiz.status}
+                                                        </span>
+                                                        {!quiz.completed && (
+                                                            <span className="text-[10px] font-bold text-gray-400 bg-gray-100 px-2 py-0.5 rounded-sm">INCOMPLETE</span>
+                                                        )}
                                                     </div>
                                                 </div>
-                                                <span className={cn(
-                                                    "px-2.5 py-1 text-xs font-bold rounded-full",
-                                                    quiz.status === 'Passed' ? "bg-green-100 text-green-800" : "bg-yellow-100 text-yellow-800"
-                                                )}>
-                                                    {quiz.status}
-                                                </span>
-                                            </div>
 
-                                            {/* Minimal progress bar */}
-                                            <div className="w-full bg-gray-100 rounded-full h-1.5 mt-4">
-                                                <div
-                                                    className={cn("h-1.5 rounded-full", quiz.score >= 80 ? "bg-green-500" : "bg-yellow-500")}
-                                                    style={{ width: `${(quiz.score / quiz.maxScore) * 100}%` }}
-                                                ></div>
+                                                {/* Minimal progress bar */}
+                                                <div className="w-full bg-gray-100 rounded-full h-1.5 mt-4">
+                                                    <div
+                                                        className={cn("h-1.5 rounded-full transition-all duration-500",
+                                                            quiz.score >= (quiz.maxScore * 0.7) ? "bg-green-500" : "bg-yellow-500"
+                                                        )}
+                                                        style={{ width: `${(quiz.score / quiz.maxScore) * 100}%` }}
+                                                    ></div>
+                                                </div>
                                             </div>
-                                        </div>
-                                    ))}
-                                </div>
+                                        ))}
+                                    </div>
+                                )}
                             </div>
                         )}
 
@@ -287,7 +341,7 @@ const History = () => {
                             </div>
                         )}
 
-                        {(activeTab === 'quizzes' && mockQuizzes.length === 0) || (activeTab === 'meetings' && mockMeetings.length === 0) ? (
+                        {(activeTab === 'quizzes' && quizHistory.length === 0 && !loadingQuizzes) || (activeTab === 'meetings' && mockMeetings.length === 0) ? (
                             <div className="py-12 text-center">
                                 <p className="text-gray-500">No {activeTab} history found.</p>
                             </div>

@@ -9,6 +9,7 @@ const authRoutes = require("./routes/auth");
 const userRoutes = require("./routes/user");
 const meetingRoutes = require("./routes/meetings");
 const contactRoutes = require("./routes/contact");
+const quizRoutes = require("./routes/quiz");
 const { initializeSocket } = require("./socket");
 const initializePersonalSocket = require("./personalsockets");
 
@@ -27,6 +28,7 @@ app.use("/api/auth", authRoutes);
 app.use("/api/user", userRoutes);
 app.use("/api/meetings", meetingRoutes);
 app.use("/api/contact", contactRoutes);
+app.use("/api/quiz", quizRoutes);
 
 app.get("/", (req, res) => {
     res.send("Backend is running 🚀");
