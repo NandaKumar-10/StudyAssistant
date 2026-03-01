@@ -113,4 +113,51 @@ router.put("/block/:contactUserId", protect, async (req, res) => {
     }
 });
 
+// ─── GET /api/contact/my-students ──────────────────────────────────────────────
+// Fetch students attached to the current mentor
+router.get("/my-students", protect, async (req, res) => {
+    try {
+        const { _id: userId, role } = req.user;
+
+        if (role !== "mentor") {
+            return res.status(403).json({ message: "Only mentors can access this route." });
+        }
+
+        const contacts = await Contact.find({ userId });
+
+        const students = await Promise.all(
+            contacts.map(async (contactDoc) => {
+                const u = await User.findById(contactDoc.contactUserId, "name email role");
+                if (!u || u.role !== "student") return null;
+
+                const initials = u.name
+                    .split(" ")
+                    .map((n) => n[0])
+                    .join("")
+                    .toUpperCase()
+                    .slice(0, 2);
+
+                // Provide sensible defaults since deep analytics models don't exist yet
+                // For a highly robust app, these would query Progress/Score/Attendance models.
+                return {
+                    id: u._id.toString(),
+                    name: u.name,
+                    email: u.email,
+                    grade: "A", // Default mock
+                    attendance: 100, // Default mock
+                    coursesCompleted: 0, // Default mock
+                    learningHours: 0, // Default mock
+                    avatar: initials
+                };
+            })
+        );
+
+        // Return valid non-null students
+        res.json(students.filter(Boolean));
+    } catch (err) {
+        console.error(err);
+        res.status(500).json({ message: "Failed to fetch student connections." });
+    }
+});
+
 module.exports = router;

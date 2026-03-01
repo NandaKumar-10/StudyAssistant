@@ -1,75 +1,57 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Users, TrendingUp, BookOpen, Clock, Award, ChevronRight, ArrowLeft } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
-// Mock Data
-const overallAnalytics = {
-    totalStudents: 156,
-    averageAttendance: 85,
-    averageScore: 78,
-    activeCourses: 24,
-    recentActivity: "High"
-};
-
-const students = [
-    {
-        id: 1,
-        name: "Alice Johnson",
-        email: "alice@example.com",
-        grade: "A",
-        attendance: 92,
-        coursesCompleted: 5,
-        learningHours: 120,
-        avatar: "AJ"
-    },
-    {
-        id: 2,
-        name: "Bob Smith",
-        email: "bob@example.com",
-        grade: "B+",
-        attendance: 88,
-        coursesCompleted: 3,
-        learningHours: 85,
-        avatar: "BS"
-    },
-    {
-        id: 3,
-        name: "Charlie Davis",
-        email: "charlie@example.com",
-        grade: "A-",
-        attendance: 95,
-        coursesCompleted: 6,
-        learningHours: 150,
-        avatar: "CD"
-    },
-    {
-        id: 4,
-        name: "Diana Prince",
-        email: "diana@example.com",
-        grade: "C",
-        attendance: 70,
-        coursesCompleted: 2,
-        learningHours: 45,
-        avatar: "DP"
-    },
-    {
-        id: 5,
-        name: "Ethan Hunt",
-        email: "ethan@example.com",
-        grade: "B",
-        attendance: 82,
-        coursesCompleted: 4,
-        learningHours: 95,
-        avatar: "EH"
-    }
-];
+const API = import.meta.env.VITE_API_URL;
 
 const AdminDashboard = () => {
+    const [students, setStudents] = useState([]);
+    const [loading, setLoading] = useState(true);
     const [selectedStudent, setSelectedStudent] = useState(null);
     const [hoveredStudent, setHoveredStudent] = useState(null);
 
-    // activeStudent is either the clicked student, or the hovered student, or null
+    useEffect(() => {
+        const fetchStudents = async () => {
+            try {
+                const token = localStorage.getItem('token');
+                const res = await fetch(`${API}/api/contact/my-students`, {
+                    headers: { Authorization: `Bearer ${token}` }
+                });
+
+                if (res.ok) {
+                    const data = await res.json();
+                    setStudents(data);
+                }
+            } catch (error) {
+                console.error("Failed to fetch students:", error);
+            } finally {
+                setLoading(false);
+            }
+        };
+
+        fetchStudents();
+    }, []);
+
+    // Active student is either clicked, hovered, or null
     const activeStudent = selectedStudent || hoveredStudent;
+
+    // Derived analytics
+    const overallAnalytics = {
+        totalStudents: students.length,
+        averageAttendance: students.length > 0
+            ? Math.round(students.reduce((acc, s) => acc + s.attendance, 0) / students.length)
+            : 0,
+        averageScore: 85, // Default mock until scores implemented
+        activeCourses: students.reduce((acc, s) => acc + s.coursesCompleted, 0),
+    };
+
+    if (loading) {
+        return (
+            <div className="w-full h-full min-h-[50vh] flex items-center justify-center">
+                <p className="text-gray-500">Loading student analytics...</p>
+            </div>
+        );
+    }
 
     return (
         <div className="max-w-7xl mx-auto flex flex-col h-[calc(100vh-theme(spacing.24))]">

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { NavLink } from 'react-router-dom';
+import { NavLink, useNavigate } from 'react-router-dom';
 import {
     User,
     Users,
@@ -14,9 +14,16 @@ import { cn } from '@/lib/utils';
 
 const AdminSidebar = () => {
     const [isCollapsed, setIsCollapsed] = useState(false);
+    const navigate = useNavigate();
 
     const toggleSidebar = () => {
         setIsCollapsed(!isCollapsed);
+    };
+
+    const handleLogout = () => {
+        localStorage.removeItem('token');
+        localStorage.removeItem('user');
+        navigate('/login');
     };
 
     const navItems = [
@@ -84,10 +91,12 @@ const AdminSidebar = () => {
             </nav>
 
             <div className="p-4 border-t border-gray-100">
-                <button className={cn(
-                    "flex items-center w-full p-3 rounded-lg text-gray-600 hover:bg-red-50 hover:text-red-600 transition-colors",
-                    isCollapsed ? "justify-center" : "justify-start"
-                )}>
+                <button
+                    onClick={handleLogout}
+                    className={cn(
+                        "flex items-center w-full p-3 rounded-lg text-gray-600 hover:bg-red-50 hover:text-red-600 transition-colors",
+                        isCollapsed ? "justify-center" : "justify-start"
+                    )}>
                     <LogOut size={24} className={isCollapsed ? "" : "mr-3"} />
                     {!isCollapsed && <span className="font-medium">Logout</span>}
                 </button>

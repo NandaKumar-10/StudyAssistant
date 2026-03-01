@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import {
-    Search, Send, Ban, CheckCircle2, Lock, MessageCircle, Phone, Video, MoreVertical
+    Search, Send, Ban, CheckCircle2, Lock, MessageCircle, Phone, Video, MoreVertical, Calendar, Clock, X
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { io } from 'socket.io-client';
@@ -40,6 +40,13 @@ const Chats = () => {
     const [messagesByContact, setMessagesByContact] = useState({});
     const [input, setInput] = useState('');
     const [search, setSearch] = useState('');
+
+    // Schedule Modal State
+    const [showScheduleModal, setShowScheduleModal] = useState(false);
+    const [schedDate, setSchedDate] = useState('');
+    const [schedTime, setSchedTime] = useState('');
+    const [schedTopic, setSchedTopic] = useState('');
+    const [scheduling, setScheduling] = useState(false);
 
     const socketRef = useRef(null);
     const scrollRef = useRef(null);
@@ -177,13 +184,54 @@ const Chats = () => {
         }
     };
 
+    const handleSchedule = async (e) => {
+        e.preventDefault();
+        if (!schedDate || !schedTime || !selectedId) return;
+
+        setScheduling(true);
+        try {
+            const res = await fetch(`${API}/api/meetings/schedule`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    Authorization: `Bearer ${token}`,
+                },
+                body: JSON.stringify({
+                    participantId: selectedId,
+                    date: schedDate,
+                    time: schedTime,
+                    topic: schedTopic || 'Study Session'
+                })
+            });
+            if (res.ok) {
+                setShowScheduleModal(false);
+                setSchedDate('');
+                setSchedTime('');
+                setSchedTopic('');
+
+                // Optionally send an automated chat message that you scheduled
+                if (socketRef.current) {
+                    socketRef.current.emit('send-private-message', {
+                        senderId: currentUser.id,
+                        receiverId: selectedId,
+                        text: `🗓️ I scheduled a meeting: ${schedTopic || 'Study Session'} on ${schedDate} at ${schedTime}.`
+                    });
+                }
+            }
+        } catch (error) {
+            console.error('Failed to schedule meeting:', error);
+        } finally {
+            setScheduling(false);
+        }
+    };
+
     // Scroll to bottom on message load
     useEffect(() => {
         scrollRef.current?.scrollIntoView({ behavior: 'smooth' });
     }, [currentMessages]);
 
     return (
-        <div className="w-full h-[calc(100vh-theme(spacing.24))] flex flex-col">
+        <div className="w-full h-[calc(100vh-theme(spacing.24))] flex flex-col relative">
             <div className="mb-4">
                 <h1 className="text-3xl font-bold text-gray-800">Chats</h1>
                 <p className="text-gray-500 mt-1 text-sm">Message your peers and mentors directly.</p>
@@ -273,6 +321,19 @@ const Chats = () => {
 
                                 <div className="flex items-center gap-2">
                                     <button
+                                        onClick={() => setShowScheduleModal(true)}
+                                        disabled={selectedContact.blocked}
+                                        className={cn(
+                                            'flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-lg border transition-colors',
+                                            !selectedContact.blocked
+                                                ? 'border-purple-200 text-purple-700 hover:bg-purple-50'
+                                                : 'border-gray-200 text-gray-400 cursor-not-allowed'
+                                        )}
+                                    >
+                                        <Calendar size={14} /> Schedule
+                                    </button>
+
+                                    <button
                                         onClick={toggleBlock}
                                         className={cn(
                                             'flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-lg border transition-colors',
@@ -355,6 +416,77 @@ const Chats = () => {
                     )}
                 </div>
             </div>
+
+            {/* Schedule Meeting Modal */}
+            {showScheduleModal && (
+                <div className="absolute inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm rounded-xl">
+                    <div className="bg-white rounded-2xl shadow-xl w-full max-w-md p-6">
+                        <div className="flex justify-between items-center mb-5">
+                            <h2 className="text-xl font-bold flex items-center text-gray-800">
+                                <Calendar className="mr-2 text-purple-600" />
+                                Schedule with {selectedContact?.name}
+                            </h2>
+                            <button onClick={() => setShowScheduleModal(false)} className="text-gray-400 hover:text-gray-600">
+                                <X size={20} />
+                            </button>
+                        </div>
+                        <form onSubmit={handleSchedule}>
+                            <div className="space-y-4">
+                                <div>
+                                    <label className="block text-sm font-medium text-gray-700 mb-1">Topic</label>
+                                    <input
+                                        type="text"
+                                        required
+                                        value={schedTopic}
+                                        onChange={(e) => setSchedTopic(e.target.value)}
+                                        placeholder="E.g. Math Review, Project Help"
+                                        className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-purple-400 outline-none"
+                                    />
+                                </div>
+                                <div className="grid grid-cols-2 gap-4">
+                                    <div>
+                                        <label className="block text-sm font-medium text-gray-700 mb-1">Date</label>
+                                        <input
+                                            type="date"
+                                            required
+                                            value={schedDate}
+                                            onChange={(e) => setSchedDate(e.target.value)}
+                                            min={new Date().toISOString().split('T')[0]}
+                                            className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-purple-400 outline-none"
+                                        />
+                                    </div>
+                                    <div>
+                                        <label className="block text-sm font-medium text-gray-700 mb-1">Time</label>
+                                        <input
+                                            type="time"
+                                            required
+                                            value={schedTime}
+                                            onChange={(e) => setSchedTime(e.target.value)}
+                                            className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-purple-400 outline-none"
+                                        />
+                                    </div>
+                                </div>
+                            </div>
+                            <div className="mt-6 flex justify-end gap-3">
+                                <button
+                                    type="button"
+                                    onClick={() => setShowScheduleModal(false)}
+                                    className="px-4 py-2 border border-gray-200 text-gray-600 rounded-lg hover:bg-gray-50"
+                                >
+                                    Cancel
+                                </button>
+                                <button
+                                    type="submit"
+                                    disabled={scheduling}
+                                    className="px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 flex items-center disabled:opacity-50"
+                                >
+                                    {scheduling ? 'Scheduling...' : 'Confirm Schedule'}
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            )}
         </div>
     );
 };

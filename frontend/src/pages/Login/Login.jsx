@@ -54,42 +54,69 @@ function Login() {
     };
 
     return (
-        <div className="login-container">
+        <div className="login-page">
             <div className="login-card">
-                <h2>Welcome Back</h2>
-                <p>Please login to your account</p>
 
-                <form onSubmit={handleSubmit}>
-                    <input
-                        type="email"
-                        name="email"
-                        value={formData.email}
-                        placeholder="Email Address"
-                        onChange={handleChange}
-                        required
-                        disabled={loading}
-                    />
+                <div className="login-left">
+                    <div className="login-brand">
+                        <div className="login-brand-icon">✦</div>
+                        <h2>StudyAssistant</h2>
+                    </div>
+                    <h1>Welcome<br />back.</h1>
+                    <p>Sign in to pick up right where you left off.</p>
 
-                    <input
-                        type="password"
-                        name="password"
-                        value={formData.password}
-                        placeholder="Password"
-                        onChange={handleChange}
-                        required
-                        disabled={loading}
-                    />
+                    <div className="login-stats">
+                        <div><span>AI</span><small>Powered</small></div>
+                        <div><span>1:1</span><small>Mentorship</small></div>
+                    </div>
 
-                    {error && <p className="login-error">{error}</p>}
+                    <p className="login-register-hint">
+                        New to StudyAssistant?{" "}
+                        <a href="/register">Create an account →</a>
+                    </p>
+                </div>
 
-                    <button type="submit" disabled={loading}>
-                        {loading ? "Signing in…" : "Login"}
-                    </button>
-                </form>
+                <div className="login-right">
+                    <div className="login-form-header">
+                        <h2>Sign in to your account</h2>
+                        <p>Enter your email and password to continue.</p>
+                    </div>
 
-                <p className="login-footer">
-                    Don't have an account? <a href="/register">Register →</a>
-                </p>
+                    <form onSubmit={handleSubmit} className="login-form">
+
+                        <div className="login-field">
+                            <label>Email Address</label>
+                            <input
+                                type="email"
+                                name="email"
+                                value={formData.email}
+                                placeholder="jane@example.com"
+                                onChange={handleChange}
+                                required
+                                disabled={loading}
+                            />
+                        </div>
+
+                        <div className="login-field">
+                            <label>Password</label>
+                            <input
+                                type="password"
+                                name="password"
+                                value={formData.password}
+                                placeholder="Enter your password"
+                                onChange={handleChange}
+                                required
+                                disabled={loading}
+                            />
+                        </div>
+
+                        {error && <p className="login-error">{error}</p>}
+
+                        <button type="submit" className="login-submit" disabled={loading}>
+                            {loading ? "Signing in…" : "Sign In →"}
+                        </button>
+                    </form>
+                </div>
             </div>
         </div>
     );

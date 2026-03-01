@@ -5,6 +5,7 @@ import { RouterProvider, Navigate } from 'react-router-dom'
 import Register from './pages/Registration/Registration'
 import ProfileSetup from './pages/Registration/ProfileSetup'
 import Login from './pages/Login/Login'
+import LandingPage from './pages/Landing/LandingPage'
 import './App.css'
 
 import MeetingRoom from './pages/meeting_room/MeetingRoom'
@@ -23,6 +24,7 @@ import AdminEditProfile from './pages/Admin/AdminEditProfile'
 import AdminSchedule from './pages/Admin/AdminSchedule'
 import MentorChats from './pages/Admin/MentorChats'
 import ProtectedRoute from './components/ProtectedRoute'
+import StudentSchedule from './pages/Dashboard/StudentSchedule'
 
 function App() {
 
@@ -41,9 +43,14 @@ function App() {
           { path: "profile", element: <AdminProfile /> },
           { path: "edit-profile", element: <AdminEditProfile /> },
           { path: "schedule", element: <AdminSchedule /> },
+          { path: "meetings", element: <MeetingRoom /> },
           { path: "meetings/:meetingId", element: <MeetingRoom /> },
           { path: "chats", element: <MentorChats /> },
         ],
+      },
+      {
+        path: "/",
+        element: <LandingPage />,
       },
       {
         path: "/register",
@@ -74,6 +81,7 @@ function App() {
           { path: "edit-profile", element: <EditProfile /> },
           { path: "free-learning", element: <FreeLearning /> },
           { path: "quizzes", element: <Quizzes /> },
+          { path: "schedule", element: <StudentSchedule /> },
           { path: "meetings", element: <MeetingRoom /> },
           { path: "meetings/:meetingId", element: <MeetingRoom /> },
           { path: "history", element: <History /> },
