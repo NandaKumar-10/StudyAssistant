@@ -1,12 +1,9 @@
 /**
  * gemini.js
- * Helper that calls the Gemini API to generate a single adaptive quiz question.
+ * Calls the Gemini API to generate a batch of quiz questions in a single request.
+ * Each question includes: questionText, options, correctAnswer, skill, explanation.
  *
- * How to get your API Key:
- *  1. Visit https://aistudio.google.com/app/apikey
- *  2. Sign in with your Google account
- *  3. Click "Create API key"
- *  4. Copy the key and paste it into backend/.env as: GEMINI_API_KEY=your_key_here
+ * Skills: conceptual, problem_solving, syntax, debugging, best_practices, architecture
  */
 
 const { GoogleGenerativeAI } = require("@google/generative-ai");
@@ -18,89 +15,108 @@ const TOPIC_LABELS = {
     backend: "Backend & Node.js (REST APIs, Express, MongoDB, authentication, scalability)",
 };
 
-const LEVEL_DESC = {
-    1: "absolute beginner — very basic, conceptual",
-    2: "easy — foundational knowledge",
-    3: "intermediate — practical understanding",
-    4: "hard — requires deeper knowledge and nuance",
-    5: "expert — advanced, tricky, or architecture-level",
-};
+const SKILLS = [
+    "conceptual",
+    "problem_solving",
+    "syntax",
+    "debugging",
+    "best_practices",
+    "architecture",
+];
 
 /**
- * Generate one quiz question using Gemini.
+ * Generate a batch of quiz questions using Gemini in a single API call.
  *
- * @param {string}   topicId        - "react" | "javascript" | "css" | "backend"
- * @param {number}   level          - 1–5
- * @param {string[]} usedQuestions  - Question texts already asked (to avoid repeats)
- * @returns {Promise<{ questionText, options, correctAnswer, level, source } | null>}
+ * @param {string} topicId  - "react" | "javascript" | "css" | "backend"
+ * @param {number} count    - Number of questions to generate (default 12)
+ * @returns {Promise<Array<{ questionText, options, correctAnswer, skill, explanation }> | null>}
  */
-async function generateQuestion(topicId, level, usedQuestions = [], previousResult = null) {
+async function generateQuizBatch(topicId, count = 12) {
     const apiKey = process.env.GEMINI_API_KEY;
     if (!apiKey || apiKey === "YOUR_GEMINI_API_KEY_HERE") {
-        return null; // API key not configured — fall back to MongoDB
+        return null; // Fall back to DB seeds
     }
 
     try {
         const genAI = new GoogleGenerativeAI(apiKey);
-        const model = genAI.getGenerativeModel({ model: "gemini-2.0-flash" });
+        const model = genAI.getGenerativeModel({ model: "gemini-2.5-flash" });
 
-        const avoidList =
-            usedQuestions.length > 0
-                ? `\nDo NOT ask any of these questions (already asked):\n${usedQuestions.map((q, i) => `${i + 1}. ${q}`).join("\n")}`
-                : "";
+        const topicLabel = TOPIC_LABELS[topicId] || topicId;
 
-        const performanceContext = previousResult
-            ? (previousResult.isCorrect
-                ? `\nThe user correctly answered the previous question: "${previousResult.questionText}". Give them a slightly harder or different concept question.`
-                : `\nThe user incorrectly answered the previous question: "${previousResult.questionText}" by guessing "${previousResult.userAnswerText}". The correct answer was "${previousResult.correctAnswerText}". Generate a question that tests a similar concept to help them learn from their mistake, but do NOT repeat the exact same question.`)
-            : "";
+        const prompt = `You are a quiz generator for a coding study platform.
 
-        const prompt = `You are a quiz generator for a study platform.
+Topic: ${topicLabel}
+Number of questions: ${count}
 
-Topic: ${TOPIC_LABELS[topicId] || topicId}
-Difficulty: Level ${level} — ${LEVEL_DESC[level] || "intermediate"}
-${performanceContext}${avoidList}
+For each question, assign it exactly ONE skill from this list:
+${SKILLS.map((s, i) => `${i + 1}. ${s}`).join("\n")}
+
+Skill definitions:
+- conceptual: Tests understanding of ideas, theory, or "why something works"
+- problem_solving: Applies knowledge to solve a scenario or choose the best approach
+- syntax: Tests knowledge of exact syntax, API names, or method signatures
+- debugging: Identifies bugs, errors, or unexpected behaviour in code
+- best_practices: Tests knowledge of code quality, patterns, or recommended approaches
+- architecture: Tests understanding of system design, folder structure, or scaling decisions
 
 Rules:
+- Vary the difficulty across the ${count} questions (mix of easy, medium, hard).
+- Vary the skills — do NOT put all questions under the same skill.
 - Provide exactly 4 answer options (A, B, C, D).
 - Only one option must be correct.
-- Do NOT include explanations, hints, or commentary.
-- Do NOT include markdown formatting.
-- Respond ONLY with a valid JSON object in this exact format:
-{
-  "questionText": "...",
-  "options": ["option A", "option B", "option C", "option D"],
-  "correctAnswer": 0
-}
+- Include a short explanation (1-2 sentences) of WHY the correct answer is right.
+- Do NOT include markdown formatting in any field.
+- Respond ONLY with a valid JSON array in this exact format (no extra keys, no commentary):
+[
+  {
+    "questionText": "...",
+    "options": ["option A", "option B", "option C", "option D"],
+    "correctAnswer": 0,
+    "skill": "conceptual",
+    "explanation": "..."
+  }
+]
 (correctAnswer is the 0-based index of the correct option.)`;
 
         const result = await model.generateContent(prompt);
         const raw = result.response.text().trim();
 
         // Strip markdown code fences if Gemini wraps in ```json
-        const jsonStr = raw.replace(/^```(?:json)?\n?/, "").replace(/\n?```$/, "").trim();
+        const jsonStr = raw
+            .replace(/^```(?:json)?\n?/, "")
+            .replace(/\n?```$/, "")
+            .trim();
+
         const parsed = JSON.parse(jsonStr);
 
-        if (
-            typeof parsed.questionText !== "string" ||
-            !Array.isArray(parsed.options) ||
-            parsed.options.length !== 4 ||
-            typeof parsed.correctAnswer !== "number"
-        ) {
-            throw new Error("Invalid response shape from Gemini");
+        if (!Array.isArray(parsed)) {
+            throw new Error("Gemini did not return a JSON array");
         }
 
-        return {
-            questionText: parsed.questionText,
-            options: parsed.options,
-            correctAnswer: parsed.correctAnswer,
-            level,
-            source: "ai",
-        };
+        // Validate each question
+        const valid = parsed.filter((q) => {
+            return (
+                typeof q.questionText === "string" &&
+                Array.isArray(q.options) &&
+                q.options.length === 4 &&
+                typeof q.correctAnswer === "number" &&
+                typeof q.skill === "string" &&
+                SKILLS.includes(q.skill) &&
+                typeof q.explanation === "string"
+            );
+        });
+
+        if (valid.length < 5) {
+            throw new Error(
+                `Gemini returned too few valid questions: ${valid.length}`
+            );
+        }
+
+        return valid;
     } catch (err) {
-        console.warn("⚠️  Gemini API error (will fall back to DB):", err.message);
+        console.warn("⚠️  Gemini batch generation failed (will fall back to DB):", err.message);
         return null;
     }
 }
 
-module.exports = { generateQuestion };
+module.exports = { generateQuizBatch };

@@ -3,64 +3,67 @@ const router = express.Router();
 const { protect } = require("../middleware/authMiddleware");
 const QuizSession = require("../models/QuizSession");
 const QuizQuestion = require("../models/QuizQuestion");
-const { generateQuestion } = require("../gemini");
+const { generateQuizBatch } = require("../gemini");
 
-// Helper to calculate score or evaluate an answer based on what exists in the model
-const evaluateAnswer = async (questionText, answerIndex, topicId) => {
-    const question = await QuizQuestion.findOne({ questionText, topicId });
-    if (!question) return false;
-    return question.correctAnswer === answerIndex;
-};
+const BATCH_SIZE = 12; // Number of questions per quiz
 
-// 1. Start a new quiz session
-// POST /api/quiz/start
+// ─── Helper: build a fallback question set from seeded DB ──────────────────────
+async function getFallbackQuestions(topicId, count) {
+    const questions = await QuizQuestion.find({ topicId }).lean();
+    if (questions.length === 0) return null;
+
+    // Shuffle and take 'count' questions
+    const shuffled = questions.sort(() => Math.random() - 0.5).slice(0, count);
+    return shuffled.map((q) => ({
+        questionText: q.questionText,
+        options: q.options,
+        correctAnswer: q.correctAnswer,
+        skill: q.skill || "conceptual",
+        explanation: q.explanation || "",
+    }));
+}
+
+// ─── 1. POST /api/quiz/start ────────────────────────────────────────────────────
+// Generates all questions at once and returns them (without correct answers).
+// Stores the full question data (with answers) in the session for later validation.
 router.post("/start", protect, async (req, res) => {
     try {
         const { topicId } = req.body;
         if (!topicId) return res.status(400).json({ message: "Topic ID required" });
 
-        // Create new session
-        const session = new QuizSession({
-            userId: req.user.id,
-            topicId,
-            currentLevel: 1,
-            score: 0,
-            history: [],
-            completed: false
-        });
-        await session.save();
+        // Generate full batch via Gemini; fall back to DB seeds if unavailable
+        let questions = await generateQuizBatch(topicId, BATCH_SIZE);
 
-        // Get first question (Level 1)
-        let firstQ = await generateQuestion(topicId, 1, []);
-
-        // Fallback to internal DB if generation fails (e.g. no Gemini API key)
-        if (!firstQ) {
-            const seedQuestions = await QuizQuestion.find({ topicId, level: 1 });
-            if (seedQuestions.length > 0) {
-                // Randomly select one
-                const randQ = seedQuestions[Math.floor(Math.random() * seedQuestions.length)];
-                firstQ = {
-                    questionText: randQ.questionText,
-                    options: randQ.options,
-                    correctAnswer: randQ.correctAnswer,
-                    level: 1,
-                    source: "seed"
-                };
-            }
+        if (!questions || questions.length === 0) {
+            questions = await getFallbackQuestions(topicId, BATCH_SIZE);
         }
 
-        if (!firstQ) {
+        if (!questions || questions.length === 0) {
             return res.status(500).json({ message: "Could not generate or find questions for this topic." });
         }
 
-        // Return question but hide the correctAnswer
+        // Create session storing full question data (incl. correct answers) for validation
+        const session = await QuizSession.create({
+            userId: req.user.id,
+            topicId,
+            score: 0,
+            questions, // stored server-side for answer validation at submit time
+            history: [],
+            skillScores: {},
+            completed: false,
+        });
+
+        // Return questions to client — STRIP correctAnswer and explanation to prevent cheating
+        const clientQuestions = questions.map((q) => ({
+            questionText: q.questionText,
+            options: q.options,
+            skill: q.skill,
+        }));
+
         res.json({
             sessionId: session._id,
-            question: {
-                questionText: firstQ.questionText,
-                options: firstQ.options,
-                level: firstQ.level
-            }
+            questions: clientQuestions,
+            totalQuestions: questions.length,
         });
     } catch (err) {
         console.error("Error starting quiz:", err);
@@ -68,129 +71,90 @@ router.post("/start", protect, async (req, res) => {
     }
 });
 
-// 2. Submit an answer and get next question OR results
-// POST /api/quiz/answer
-router.post("/answer", protect, async (req, res) => {
+// ─── 2. POST /api/quiz/submit ───────────────────────────────────────────────────
+// Receives all user answers at once, scores them, and returns the full review.
+router.post("/submit", protect, async (req, res) => {
     try {
-        const { sessionId, questionText, answerIndex } = req.body;
+        const { sessionId, answers } = req.body;
+        // answers: [{ questionText: string, answerIndex: number }]
+
+        if (!sessionId || !Array.isArray(answers) || answers.length === 0) {
+            return res.status(400).json({ message: "sessionId and answers are required" });
+        }
 
         const session = await QuizSession.findOne({
             _id: sessionId,
             userId: req.user.id,
-            completed: false
+            completed: false,
         });
 
         if (!session) {
             return res.status(404).json({ message: "Active quiz session not found" });
         }
 
-        // Verify the user's answer
-        const isCorrect = await evaluateAnswer(questionText, answerIndex, session.topicId);
-
-        // Update score & log history
-        if (isCorrect) session.score += 10;
-
-        session.history.push({
-            questionText,
-            isCorrect,
-            level: session.currentLevel
+        // Build a quick lookup map from questionText → storedQuestion
+        const questionMap = new Map();
+        session.questions.forEach((q) => {
+            questionMap.set(q.questionText, q);
         });
 
-        // Adapt difficulty
-        if (isCorrect && session.currentLevel < 5) session.currentLevel++;
-        else if (!isCorrect && session.currentLevel > 1) session.currentLevel--;
+        let totalScore = 0;
+        const skillScores = {};
+        const history = [];
 
-        // Determine if quiz is done
-        const MAX_QUESTIONS = 10;
+        for (const answer of answers) {
+            const stored = questionMap.get(answer.questionText);
+            if (!stored) continue; // Skip unknown questions
 
-        if (session.history.length >= MAX_QUESTIONS) {
-            session.completed = true;
-            await session.save();
-            return res.json({
-                completed: true,
-                message: "Quiz finished",
-                finalScore: session.score,
-                history: session.history
+            const isCorrect = stored.correctAnswer === answer.answerIndex;
+            const skill = stored.skill;
+
+            if (isCorrect) {
+                totalScore += 10;
+                skillScores[skill] = (skillScores[skill] || 0) + 10;
+            } else {
+                // Still initialise the skill in the map so it shows in the breakdown
+                if (skillScores[skill] === undefined) skillScores[skill] = 0;
+            }
+
+            history.push({
+                questionText: stored.questionText,
+                options: stored.options,
+                correctAnswer: stored.correctAnswer,
+                userAnswer: answer.answerIndex,
+                skill,
+                explanation: stored.explanation,
+                isCorrect,
             });
         }
 
+        // Persist results
+        session.score = totalScore;
+        session.skillScores = skillScores;
+        session.history = history;
+        session.completed = true;
         await session.save();
 
-        // Get the next question
-        const usedQuestions = session.history.map(h => h.questionText);
-
-        // Build context about the user's previous answer for the AI
-        const prevQ = await QuizQuestion.findOne({ questionText, topicId: session.topicId });
-        let previousResult = null;
-        if (prevQ) {
-            previousResult = {
-                questionText: questionText,
-                isCorrect: isCorrect,
-                userAnswerText: prevQ.options[answerIndex] || "Unknown",
-                correctAnswerText: prevQ.options[prevQ.correctAnswer] || "Unknown"
-            };
-        }
-
-        let nextQ = await generateQuestion(session.topicId, session.currentLevel, usedQuestions, previousResult);
-
-        // Fallback to internal DB
-        if (!nextQ) {
-            const seedQuestions = await QuizQuestion.find({
-                topicId: session.topicId,
-                level: session.currentLevel,
-                questionText: { $nin: usedQuestions }
-            });
-
-            if (seedQuestions.length > 0) {
-                const randQ = seedQuestions[Math.floor(Math.random() * seedQuestions.length)];
-                nextQ = {
-                    questionText: randQ.questionText,
-                    options: randQ.options,
-                    correctAnswer: randQ.correctAnswer,
-                    level: session.currentLevel,
-                    source: "seed"
-                };
-            }
-        }
-
-        // If even the DB ran out of questions for this level, just terminate the quiz early
-        if (!nextQ) {
-            session.completed = true;
-            await session.save();
-            return res.json({
-                completed: true,
-                message: "No more questions available",
-                finalScore: session.score,
-                history: session.history
-            });
-        }
-
-        // Output answer result AND the next question
         res.json({
-            completed: false,
-            previousResult: {
-                isCorrect,
-                correctAnswerWas: "Evaluated internally" // Prevent cheating on frontend by not returning it unless finished
-            },
-            question: {
-                questionText: nextQ.questionText,
-                options: nextQ.options,
-                level: nextQ.level
-            }
+            completed: true,
+            finalScore: totalScore,
+            maxScore: history.length * 10,
+            skillScores,
+            history, // full review data: options, correctAnswer, userAnswer, explanation
         });
     } catch (err) {
-        console.error("Error submitting answer:", err);
-        res.status(500).json({ message: "Server error evaluating answer" });
+        console.error("Error submitting quiz:", err);
+        res.status(500).json({ message: "Server error submitting quiz" });
     }
 });
 
-// 3. Get user's quiz history
-// GET /api/quiz/history
+// ─── 3. GET /api/quiz/history ───────────────────────────────────────────────────
+// Returns all completed sessions for the logged-in user.
 router.get("/history", protect, async (req, res) => {
     try {
         const sessions = await QuizSession.find({ userId: req.user.id })
             .sort({ createdAt: -1 })
-            .select("-__v"); // return all fields EXCEPT __v
+            .select("-questions -__v"); // omit raw server-only question data
 
         res.json(sessions);
     } catch (err) {

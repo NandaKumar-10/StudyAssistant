@@ -3,6 +3,15 @@ import { Calendar, Clock, BookOpen, Award, CheckCircle, Video, TrendingUp, BarCh
 import { cn } from '@/lib/utils';
 import axios from 'axios';
 
+const SKILL_LABELS = {
+    conceptual: { label: 'Conceptual', color: 'bg-blue-100 text-blue-800' },
+    problem_solving: { label: 'Problem Solving', color: 'bg-purple-100 text-purple-800' },
+    syntax: { label: 'Syntax', color: 'bg-yellow-100 text-yellow-800' },
+    debugging: { label: 'Debugging', color: 'bg-red-100 text-red-800' },
+    best_practices: { label: 'Best Practices', color: 'bg-green-100 text-green-800' },
+    architecture: { label: 'Architecture', color: 'bg-indigo-100 text-indigo-800' },
+};
+
 const API = import.meta.env.VITE_API_URL;
 
 const mockWeeklyProgress = [
@@ -48,7 +57,8 @@ const History = () => {
                         date: dateObj.toLocaleDateString(),
                         duration: `${session.history.length * 1.5} mins`,
                         status: session.score >= passMark ? 'Passed' : 'Needs Review',
-                        completed: session.completed
+                        completed: session.completed,
+                        skillScores: session.skillScores || {}, // e.g. { problem_solving: 20, syntax: 10 }
                     };
                 });
                 setQuizHistory(formattedHistory);
@@ -303,6 +313,23 @@ const History = () => {
                                                         style={{ width: `${(quiz.score / quiz.maxScore) * 100}%` }}
                                                     ></div>
                                                 </div>
+
+                                                {/* Skill score chips */}
+                                                {Object.keys(quiz.skillScores).length > 0 && (
+                                                    <div className="mt-3 flex flex-wrap gap-1.5">
+                                                        {Object.entries(quiz.skillScores).map(([skill, pts]) => {
+                                                            const meta = SKILL_LABELS[skill] || { label: skill, color: 'bg-gray-100 text-gray-600' };
+                                                            return (
+                                                                <span
+                                                                    key={skill}
+                                                                    className={cn('text-[10px] font-bold px-2 py-0.5 rounded-full', meta.color)}
+                                                                >
+                                                                    {meta.label}: {pts}pts
+                                                                </span>
+                                                            );
+                                                        })}
+                                                    </div>
+                                                )}
                                             </div>
                                         ))}
                                     </div>

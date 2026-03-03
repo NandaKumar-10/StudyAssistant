@@ -1,193 +1,139 @@
 import React, { useState, useEffect } from 'react';
 import {
-    Clock,
-    CheckCircle,
-    XCircle,
-    AlertCircle,
-    Brain,
-    Code,
-    Globe,
-    Database,
-    ArrowRight,
-    RotateCcw
+    Clock, CheckCircle, XCircle, AlertCircle,
+    Brain, Code, Globe, Database, ArrowRight,
+    RotateCcw, Lightbulb, Target
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
-// --- Mock Data ---
+// ─── Constants ─────────────────────────────────────────────────────────────────
 
 const topics = [
-    {
-        id: 'react',
-        title: 'React.js',
-        description: 'Test your knowledge of hooks, components, and state management.',
-        icon: Code,
-        color: 'text-blue-500',
-        bgColor: 'bg-blue-50'
-    },
-    {
-        id: 'javascript',
-        title: 'JavaScript',
-        description: 'Core concepts including ES6+, closures, and async programming.',
-        icon: Brain,
-        color: 'text-yellow-500',
-        bgColor: 'bg-yellow-50'
-    },
-    {
-        id: 'css',
-        title: 'CSS & Design',
-        description: 'Flexbox, Grid, animations, and responsive design principles.',
-        icon: Globe,
-        color: 'text-pink-500',
-        bgColor: 'bg-pink-50'
-    },
-    {
-        id: 'backend',
-        title: 'Backend (Node.js)',
-        description: 'Server-side logic, APIs, databases, and authentication.',
-        icon: Database,
-        color: 'text-green-500',
-        bgColor: 'bg-green-50'
-    }
+    { id: 'react', title: 'React.js', description: 'Test your knowledge of hooks, components, and state management.', icon: Code, color: 'text-blue-500', bgColor: 'bg-blue-50' },
+    { id: 'javascript', title: 'JavaScript', description: 'Core concepts including ES6+, closures, and async programming.', icon: Brain, color: 'text-yellow-500', bgColor: 'bg-yellow-50' },
+    { id: 'css', title: 'CSS & Design', description: 'Flexbox, Grid, animations, and responsive design principles.', icon: Globe, color: 'text-pink-500', bgColor: 'bg-pink-50' },
+    { id: 'backend', title: 'Backend (Node.js)', description: 'Server-side logic, APIs, databases, and authentication.', icon: Database, color: 'text-green-500', bgColor: 'bg-green-50' },
 ];
 
-// --- Components ---
+const SKILL_LABELS = {
+    conceptual: { label: 'Conceptual', color: 'bg-blue-100 text-blue-800', bar: 'bg-blue-500' },
+    problem_solving: { label: 'Problem Solving', color: 'bg-purple-100 text-purple-800', bar: 'bg-purple-500' },
+    syntax: { label: 'Syntax', color: 'bg-yellow-100 text-yellow-800', bar: 'bg-yellow-500' },
+    debugging: { label: 'Debugging', color: 'bg-red-100 text-red-800', bar: 'bg-red-500' },
+    best_practices: { label: 'Best Practices', color: 'bg-green-100 text-green-800', bar: 'bg-green-500' },
+    architecture: { label: 'Architecture', color: 'bg-indigo-100 text-indigo-800', bar: 'bg-indigo-500' },
+};
 
-const QuizHome = ({ onSelectTopic }) => {
-    return (
-        <div className="space-y-6">
-            <div className="flex justify-between items-center">
-                <div>
-                    <h1 className="text-3xl font-bold text-gray-800">Quizzes</h1>
-                    <p className="text-gray-500 mt-2">Test your knowledge across various domains adaptively.</p>
-                </div>
-            </div>
+const API = 'http://localhost:5000';
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                {topics.map((topic) => (
-                    <div
-                        key={topic.id}
-                        onClick={() => onSelectTopic(topic.id)}
-                        className="bg-white p-6 rounded-xl shadow-sm border border-gray-100 hover:shadow-md transition-all cursor-pointer group"
-                    >
-                        <div className="flex items-start justify-between">
-                            <div className={cn("p-3 rounded-lg", topic.bgColor)}>
-                                <topic.icon className={cn("w-6 h-6", topic.color)} />
-                            </div>
-                            <div className="opacity-0 group-hover:opacity-100 transition-opacity">
-                                <ArrowRight className="text-gray-400 group-hover:text-purple-600" />
-                            </div>
+// ─── QuizHome ──────────────────────────────────────────────────────────────────
+
+const QuizHome = ({ onSelectTopic }) => (
+    <div className="space-y-6">
+        <div>
+            <h1 className="text-3xl font-bold text-gray-800">Quizzes</h1>
+            <p className="text-gray-500 mt-2">12 adaptive questions per quiz. Get detailed skill feedback at the end.</p>
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            {topics.map((topic) => (
+                <div
+                    key={topic.id}
+                    onClick={() => onSelectTopic(topic.id)}
+                    className="bg-white p-6 rounded-xl shadow-sm border border-gray-100 hover:shadow-md transition-all cursor-pointer group"
+                >
+                    <div className="flex items-start justify-between">
+                        <div className={cn("p-3 rounded-lg", topic.bgColor)}>
+                            <topic.icon className={cn("w-6 h-6", topic.color)} />
                         </div>
-                        <h3 className="text-xl font-bold text-gray-900 mt-4 mb-2 group-hover:text-purple-700 transition-colors">
-                            {topic.title}
-                        </h3>
-                        <p className="text-gray-600 text-sm leading-relaxed">
-                            {topic.description}
-                        </p>
-                        <div className="mt-4 flex items-center text-sm font-medium text-purple-600">
-                            <span>Ready to start?</span>
-                            <ArrowRight className="w-4 h-4 ml-1" />
+                        <div className="opacity-0 group-hover:opacity-100 transition-opacity">
+                            <ArrowRight className="text-gray-400 group-hover:text-purple-600" />
                         </div>
                     </div>
-                ))}
-            </div>
+                    <h3 className="text-xl font-bold text-gray-900 mt-4 mb-2 group-hover:text-purple-700 transition-colors">{topic.title}</h3>
+                    <p className="text-gray-600 text-sm leading-relaxed">{topic.description}</p>
+                    <div className="mt-4 flex items-center text-sm font-medium text-purple-600">
+                        <span>12 questions · Skill analysis</span>
+                        <ArrowRight className="w-4 h-4 ml-1" />
+                    </div>
+                </div>
+            ))}
         </div>
-    );
-};
+    </div>
+);
+
+// ─── QuizGame ──────────────────────────────────────────────────────────────────
 
 const QuizGame = ({ topicId, onFinish, onCancel }) => {
     const topic = topics.find(t => t.id === topicId);
 
-    // API State
     const [sessionId, setSessionId] = useState(null);
-    const [currentQuestion, setCurrentQuestion] = useState(null);
-    const [questionNumber, setQuestionNumber] = useState(1);
+    const [questions, setQuestions] = useState([]);     // all questions from /start
+    const [currentIndex, setCurrentIndex] = useState(0);
+    const [answers, setAnswers] = useState([]);         // [{ questionText, answerIndex }]
+    const [selectedAnswer, setSelectedAnswer] = useState(null);
     const [loading, setLoading] = useState(true);
+    const [submitting, setSubmitting] = useState(false);
     const [error, setError] = useState(null);
 
-    // User Interaction State
-    const [selectedAnswer, setSelectedAnswer] = useState(null);
-    const [isSubmitting, setIsSubmitting] = useState(false);
-
-    // Add local state history to build the result screen
-    const [localHistory, setLocalHistory] = useState([]);
-
-    // 1. Initialize Test
+    // Fetch all questions in one shot on mount
     useEffect(() => {
         const startQuiz = async () => {
             try {
-                const token = localStorage.getItem("token");
-                const res = await fetch("http://localhost:5000/api/quiz/start", {
-                    method: "POST",
-                    headers: {
-                        "Content-Type": "application/json",
-                        "Authorization": `Bearer ${token}`
-                    },
-                    body: JSON.stringify({ topicId })
+                const token = localStorage.getItem('token');
+                const res = await fetch(`${API}/api/quiz/start`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+                    body: JSON.stringify({ topicId }),
                 });
-
-                if (!res.ok) throw new Error("Failed to start quiz.");
+                if (!res.ok) throw new Error('Failed to start quiz.');
                 const data = await res.json();
-
                 setSessionId(data.sessionId);
-                setCurrentQuestion(data.question);
+                setQuestions(data.questions);
             } catch (err) {
                 setError(err.message);
             } finally {
                 setLoading(false);
             }
         };
-
         startQuiz();
     }, [topicId]);
 
-    const handleAnswerSelect = (optionIndex) => {
-        setSelectedAnswer(optionIndex);
-    };
+    const currentQuestion = questions[currentIndex];
+    const isLastQuestion = currentIndex === questions.length - 1;
 
     const handleNext = async () => {
         if (selectedAnswer === null) return;
-        setIsSubmitting(true);
+
+        const updatedAnswers = [
+            ...answers,
+            { questionText: currentQuestion.questionText, answerIndex: selectedAnswer },
+        ];
+        setAnswers(updatedAnswers);
+
+        // If not last question — advance locally (NO API call)
+        if (!isLastQuestion) {
+            setCurrentIndex(prev => prev + 1);
+            setSelectedAnswer(null);
+            return;
+        }
+
+        // Last question — submit all at once
+        setSubmitting(true);
         setError(null);
-
         try {
-            const token = localStorage.getItem("token");
-            const res = await fetch("http://localhost:5000/api/quiz/answer", {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/json",
-                    "Authorization": `Bearer ${token}`
-                },
-                body: JSON.stringify({
-                    sessionId,
-                    questionText: currentQuestion.questionText,
-                    answerIndex: selectedAnswer
-                })
+            const token = localStorage.getItem('token');
+            const res = await fetch(`${API}/api/quiz/submit`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+                body: JSON.stringify({ sessionId, answers: updatedAnswers }),
             });
-
-            if (!res.ok) throw new Error("Failed to submit answer.");
+            if (!res.ok) throw new Error('Failed to submit quiz.');
             const data = await res.json();
-
-            // Save what user picked for the results screen
-            const answeredItem = {
-                questionText: currentQuestion.questionText,
-                options: currentQuestion.options,
-                userAnswer: selectedAnswer,
-                isCorrect: data.previousResult?.isCorrect // Will not exist if it's the final completed message! But it works if doing realtime validation
-            };
-            setLocalHistory(prev => [...prev, answeredItem]);
-
-            if (data.completed) {
-                onFinish(data);
-            } else {
-                // Load next question
-                setCurrentQuestion(data.question);
-                setQuestionNumber(prev => prev + 1);
-                setSelectedAnswer(null); // reset selection
-            }
+            onFinish(data);
         } catch (err) {
             setError(err.message);
         } finally {
-            setIsSubmitting(false);
+            setSubmitting(false);
         }
     };
 
@@ -195,7 +141,8 @@ const QuizGame = ({ topicId, onFinish, onCancel }) => {
         return (
             <div className="flex flex-col items-center justify-center min-h-[400px] space-y-4">
                 <div className="animate-spin text-purple-600"><RotateCcw size={40} /></div>
-                <p className="text-gray-600 font-medium">Generating your first question...</p>
+                <p className="text-gray-600 font-medium">Generating your quiz questions…</p>
+                <p className="text-gray-400 text-sm">Preparing 12 questions with skill tagging</p>
             </div>
         );
     }
@@ -213,27 +160,44 @@ const QuizGame = ({ topicId, onFinish, onCancel }) => {
 
     if (!currentQuestion) return <div>No question data available.</div>;
 
+    const skillMeta = SKILL_LABELS[currentQuestion.skill] || { label: currentQuestion.skill, color: 'bg-gray-100 text-gray-600' };
+    const progress = ((currentIndex) / questions.length) * 100;
+
     return (
         <div className="max-w-3xl mx-auto space-y-6">
             {/* Header */}
-            <div className="flex justify-between items-center bg-white p-4 rounded-xl shadow-sm border border-gray-100">
-                <button onClick={onCancel} className="text-gray-400 hover:text-red-500 transition-colors">
-                    Cancel Quiz
-                </button>
-                <div className="text-right">
-                    <span className="text-sm font-medium text-gray-500">Topic</span>
-                    <h2 className="text-lg font-bold text-gray-800">{topic.title}</h2>
+            <div className="bg-white p-4 rounded-xl shadow-sm border border-gray-100">
+                <div className="flex justify-between items-center mb-3">
+                    <button onClick={onCancel} className="text-gray-400 hover:text-red-500 transition-colors text-sm">
+                        Cancel Quiz
+                    </button>
+                    <div className="text-right">
+                        <span className="text-sm font-medium text-gray-500">Topic</span>
+                        <h2 className="text-lg font-bold text-gray-800">{topic.title}</h2>
+                    </div>
+                </div>
+                {/* Progress bar */}
+                <div className="w-full bg-gray-100 rounded-full h-2">
+                    <div
+                        className="h-2 bg-purple-500 rounded-full transition-all duration-500"
+                        style={{ width: `${progress}%` }}
+                    />
+                </div>
+                <div className="flex justify-between mt-1">
+                    <span className="text-xs text-gray-400">Question {currentIndex + 1} of {questions.length}</span>
+                    <span className="text-xs text-gray-400">{Math.round(progress)}% complete</span>
                 </div>
             </div>
 
             {/* Question Card */}
             <div className="bg-white p-8 rounded-xl shadow-sm border border-gray-100">
                 <div className="flex justify-between items-center mb-6">
-                    <span className="bg-purple-100 text-purple-700 px-3 py-1 rounded-full text-sm font-bold flex items-center">
-                        Question {questionNumber}
-                        <span className="ml-2 text-xs font-medium opacity-70 border-l border-purple-300 pl-2">Level {currentQuestion.level}</span>
+                    <span className="bg-purple-100 text-purple-700 px-3 py-1 rounded-full text-sm font-bold">
+                        Question {currentIndex + 1}
                     </span>
-                    {isSubmitting && <span className="text-sm text-gray-400 animate-pulse">Evaluating...</span>}
+                    <span className={cn("px-2.5 py-1 rounded-full text-xs font-bold", skillMeta.color)}>
+                        {skillMeta.label}
+                    </span>
                 </div>
 
                 <h3 className="text-2xl font-bold text-gray-900 mb-8 leading-snug">
@@ -246,29 +210,26 @@ const QuizGame = ({ topicId, onFinish, onCancel }) => {
                         return (
                             <button
                                 key={index}
-                                onClick={() => handleAnswerSelect(index)}
-                                disabled={isSubmitting}
+                                onClick={() => setSelectedAnswer(index)}
+                                disabled={submitting}
                                 className={cn(
                                     "w-full text-left p-4 rounded-xl border-2 transition-all duration-200 flex items-center group",
                                     isSelected
                                         ? "border-purple-600 bg-purple-50"
                                         : "border-gray-100 hover:border-purple-200 hover:bg-gray-50",
-                                    isSubmitting && !isSelected && "opacity-50 cursor-not-allowed"
+                                    submitting && !isSelected && "opacity-50 cursor-not-allowed"
                                 )}
                             >
                                 <div className={cn(
-                                    "w-8 h-8 rounded-full border-2 flex items-center justify-center mr-4 transition-colors",
-                                    isSelected
-                                        ? "border-purple-600 bg-purple-600 text-white"
-                                        : "border-gray-300 text-gray-400 group-hover:border-purple-400"
+                                    "w-8 h-8 rounded-full border-2 flex items-center justify-center mr-4 transition-colors flex-shrink-0",
+                                    isSelected ? "border-purple-600 bg-purple-600 text-white" : "border-gray-300 text-gray-400"
                                 )}>
-                                    {isSelected && <div className="w-2 h-2 bg-white rounded-full" />}
-                                    {!isSelected && <span className="text-sm font-bold">{String.fromCharCode(65 + index)}</span>}
+                                    {isSelected
+                                        ? <div className="w-2 h-2 bg-white rounded-full" />
+                                        : <span className="text-sm font-bold">{String.fromCharCode(65 + index)}</span>
+                                    }
                                 </div>
-                                <span className={cn(
-                                    "text-lg font-medium",
-                                    isSelected ? "text-purple-900" : "text-gray-700"
-                                )}>
+                                <span className={cn("text-base font-medium", isSelected ? "text-purple-900" : "text-gray-700")}>
                                     {option}
                                 </span>
                             </button>
@@ -279,16 +240,16 @@ const QuizGame = ({ topicId, onFinish, onCancel }) => {
                 <div className="mt-8 flex justify-end">
                     <button
                         onClick={handleNext}
-                        disabled={selectedAnswer === null || isSubmitting}
+                        disabled={selectedAnswer === null || submitting}
                         className={cn(
                             "px-8 py-3 rounded-lg font-bold text-white transition-all shadow-md flex items-center",
-                            selectedAnswer !== null && !isSubmitting
+                            selectedAnswer !== null && !submitting
                                 ? "bg-purple-600 hover:bg-purple-700 transform hover:-translate-y-0.5"
                                 : "bg-gray-300 cursor-not-allowed"
                         )}
                     >
-                        {isSubmitting ? 'Checking...' : 'Submit Answer'}
-                        {!isSubmitting && <ArrowRight className="ml-2 w-5 h-5" />}
+                        {submitting ? 'Submitting…' : isLastQuestion ? 'Finish Quiz' : 'Next Question'}
+                        {!submitting && <ArrowRight className="ml-2 w-5 h-5" />}
                     </button>
                 </div>
             </div>
@@ -296,14 +257,26 @@ const QuizGame = ({ topicId, onFinish, onCancel }) => {
     );
 };
 
+// ─── QuizResult ────────────────────────────────────────────────────────────────
+
 const QuizResult = ({ data, onReset }) => {
-    // We expect the payload to have: { completed: true, finalScore, history: [...] }
-    const { finalScore, history } = data;
-    const maxScore = history.length * 10;
-    const scorePercentage = Math.round((finalScore / maxScore) * 100) || 0;
+    const { finalScore, maxScore, skillScores = {}, history = [] } = data;
+    const scorePercentage = maxScore > 0 ? Math.round((finalScore / maxScore) * 100) : 0;
+
+    // Compute per-skill totals for the breakdown bars
+    // Count how many questions per skill (to compute a max for that skill)
+    const skillTotals = {};
+    history.forEach(q => {
+        const s = q.skill;
+        if (!skillTotals[s]) skillTotals[s] = 0;
+        skillTotals[s] += 10;
+    });
+
+    const scoreColor = scorePercentage >= 70 ? '#10b981' : scorePercentage >= 40 ? '#f59e0b' : '#ef4444';
 
     return (
-        <div className="max-w-4xl mx-auto space-y-6">
+        <div className="max-w-4xl mx-auto space-y-8">
+            {/* Top bar */}
             <div className="flex justify-between items-center">
                 <button
                     onClick={onReset}
@@ -319,20 +292,10 @@ const QuizResult = ({ data, onReset }) => {
             <div className="bg-white p-8 rounded-xl shadow-sm border border-gray-100 flex flex-col items-center">
                 <div className="relative w-32 h-32 mb-4">
                     <svg className="w-full h-full transform -rotate-90">
+                        <circle cx="64" cy="64" r="56" fill="none" stroke="#f3f4f6" strokeWidth="12" />
                         <circle
-                            cx="64"
-                            cy="64"
-                            r="56"
-                            fill="none"
-                            stroke="#f3f4f6"
-                            strokeWidth="12"
-                        />
-                        <circle
-                            cx="64"
-                            cy="64"
-                            r="56"
-                            fill="none"
-                            stroke={scorePercentage >= 70 ? "#10b981" : scorePercentage >= 40 ? "#f59e0b" : "#ef4444"}
+                            cx="64" cy="64" r="56" fill="none"
+                            stroke={scoreColor}
                             strokeWidth="12"
                             strokeDasharray={`${(scorePercentage / 100) * 351.86} 351.86`}
                             strokeLinecap="round"
@@ -343,12 +306,10 @@ const QuizResult = ({ data, onReset }) => {
                         <span className="text-3xl font-bold text-gray-800">{scorePercentage}%</span>
                     </div>
                 </div>
-                <h2 className="text-2xl font-bold text-gray-900 mb-2">
-                    {scorePercentage >= 90 ? "Excellent Job!" : scorePercentage >= 70 ? "Good Job!" : "Keep Practicing!"}
+                <h2 className="text-2xl font-bold text-gray-900 mb-1">
+                    {scorePercentage >= 90 ? 'Excellent Job!' : scorePercentage >= 70 ? 'Good Job!' : 'Keep Practicing!'}
                 </h2>
-                <p className="text-gray-500">
-                    You scored {finalScore} out of {maxScore} points.
-                </p>
+                <p className="text-gray-500">You scored <strong>{finalScore}</strong> out of <strong>{maxScore}</strong> points.</p>
                 <button
                     onClick={onReset}
                     className="mt-6 flex items-center bg-purple-600 hover:bg-purple-700 text-white px-6 py-2 rounded-lg transition-colors font-medium shadow-sm"
@@ -358,28 +319,111 @@ const QuizResult = ({ data, onReset }) => {
                 </button>
             </div>
 
-            {/* Detailed Analysis */}
-            <div className="space-y-4">
-                <h3 className="text-xl font-bold text-gray-800 ml-1">Question History</h3>
-                {history.map((q, index) => {
-                    const { questionText, isCorrect, level } = q;
-                    return (
-                        <div key={index} className="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
-                            <div className="flex items-start gap-4">
-                                <div className="mt-1">
-                                    {isCorrect ? (
-                                        <CheckCircle className="text-green-500 w-6 h-6" />
-                                    ) : (
-                                        <XCircle className="text-red-500 w-6 h-6" />
-                                    )}
-                                </div>
-                                <div className="flex-1">
-                                    <div className="flex justify-between items-center mb-3">
-                                        <h4 className="text-lg font-bold text-gray-900">
-                                            {index + 1}. {questionText}
-                                        </h4>
-                                        <span className="text-xs font-bold bg-gray-100 text-gray-500 px-2 py-1 rounded">Level {level}</span>
+            {/* Skill Breakdown */}
+            {Object.keys(skillScores).length > 0 && (
+                <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
+                    <h3 className="text-lg font-bold text-gray-800 mb-5 flex items-center">
+                        <Target className="mr-2 text-purple-600 w-5 h-5" />
+                        Skill Breakdown
+                    </h3>
+                    <div className="space-y-4">
+                        {Object.entries(skillTotals).map(([skill, maxPts]) => {
+                            const earned = skillScores[skill] || 0;
+                            const pct = maxPts > 0 ? Math.round((earned / maxPts) * 100) : 0;
+                            const meta = SKILL_LABELS[skill] || { label: skill, color: 'bg-gray-100 text-gray-600', bar: 'bg-gray-500' };
+                            return (
+                                <div key={skill}>
+                                    <div className="flex justify-between items-center mb-1">
+                                        <div className="flex items-center gap-2">
+                                            <span className={cn("text-xs font-bold px-2 py-0.5 rounded-full", meta.color)}>
+                                                {meta.label}
+                                            </span>
+                                        </div>
+                                        <span className="text-sm font-semibold text-gray-700">
+                                            {earned} / {maxPts} pts
+                                        </span>
                                     </div>
+                                    <div className="w-full bg-gray-100 rounded-full h-2">
+                                        <div
+                                            className={cn("h-2 rounded-full transition-all duration-700", meta.bar)}
+                                            style={{ width: `${pct}%` }}
+                                        />
+                                    </div>
+                                </div>
+                            );
+                        })}
+                    </div>
+                </div>
+            )}
+
+            {/* Question Review */}
+            <div className="space-y-4">
+                <h3 className="text-xl font-bold text-gray-800 ml-1">Question Review</h3>
+                {history.map((q, index) => {
+                    const skillMeta = SKILL_LABELS[q.skill] || { label: q.skill, color: 'bg-gray-100 text-gray-600' };
+                    return (
+                        <div
+                            key={index}
+                            className={cn(
+                                "bg-white p-6 rounded-xl shadow-sm border",
+                                q.isCorrect ? "border-green-100" : "border-red-100"
+                            )}
+                        >
+                            {/* Question header */}
+                            <div className="flex items-start gap-4 mb-4">
+                                <div className="mt-0.5 flex-shrink-0">
+                                    {q.isCorrect
+                                        ? <CheckCircle className="text-green-500 w-6 h-6" />
+                                        : <XCircle className="text-red-500 w-6 h-6" />
+                                    }
+                                </div>
+                                <div className="flex-1 min-w-0">
+                                    <div className="flex flex-wrap justify-between items-center gap-2 mb-2">
+                                        <h4 className="text-base font-bold text-gray-900">
+                                            {index + 1}. {q.questionText}
+                                        </h4>
+                                        <span className={cn("text-xs font-bold px-2 py-0.5 rounded-full flex-shrink-0", skillMeta.color)}>
+                                            {skillMeta.label}
+                                        </span>
+                                    </div>
+
+                                    {/* Options */}
+                                    <div className="space-y-2 mt-3">
+                                        {q.options.map((option, optIdx) => {
+                                            const isCorrect = optIdx === q.correctAnswer;
+                                            const isUserAnswer = optIdx === q.userAnswer;
+                                            const isWrong = isUserAnswer && !isCorrect;
+                                            return (
+                                                <div
+                                                    key={optIdx}
+                                                    className={cn(
+                                                        "flex items-center gap-3 px-4 py-2.5 rounded-lg border text-sm font-medium",
+                                                        isCorrect
+                                                            ? "border-green-400 bg-green-50 text-green-900"
+                                                            : isWrong
+                                                                ? "border-red-400 bg-red-50 text-red-900"
+                                                                : "border-gray-100 text-gray-500"
+                                                    )}
+                                                >
+                                                    <span className="font-bold flex-shrink-0">{String.fromCharCode(65 + optIdx)}.</span>
+                                                    <span className="flex-1">{option}</span>
+                                                    {isCorrect && <CheckCircle className="w-4 h-4 text-green-500 flex-shrink-0" />}
+                                                    {isWrong && <XCircle className="w-4 h-4 text-red-500 flex-shrink-0" />}
+                                                </div>
+                                            );
+                                        })}
+                                    </div>
+
+                                    {/* Explanation — shown only for wrong answers */}
+                                    {!q.isCorrect && q.explanation && (
+                                        <div className="mt-4 flex items-start gap-2 bg-amber-50 border border-amber-200 rounded-lg p-3">
+                                            <Lightbulb className="w-4 h-4 text-amber-500 flex-shrink-0 mt-0.5" />
+                                            <div>
+                                                <span className="text-xs font-bold text-amber-700 block mb-0.5">Why the correct answer?</span>
+                                                <p className="text-sm text-amber-800 leading-relaxed">{q.explanation}</p>
+                                            </div>
+                                        </div>
+                                    )}
                                 </div>
                             </div>
                         </div>
@@ -390,47 +434,22 @@ const QuizResult = ({ data, onReset }) => {
     );
 };
 
-// --- Main Container ---
+// ─── Main Container ────────────────────────────────────────────────────────────
 
 const Quizzes = () => {
-    const [view, setView] = useState('home'); // 'home', 'game', 'result'
+    const [view, setView] = useState('home'); // 'home' | 'game' | 'result'
     const [selectedTopicId, setSelectedTopicId] = useState(null);
     const [resultData, setResultData] = useState(null);
 
-    const handleSelectTopic = (topicId) => {
-        setSelectedTopicId(topicId);
-        setView('game');
-    };
-
-    const handleFinishQuiz = (data) => {
-        setResultData(data);
-        setView('result');
-    };
-
-    const handleReset = () => {
-        setView('home');
-        setSelectedTopicId(null);
-        setResultData(null);
-    };
+    const handleSelectTopic = (topicId) => { setSelectedTopicId(topicId); setView('game'); };
+    const handleFinishQuiz = (data) => { setResultData(data); setView('result'); };
+    const handleReset = () => { setView('home'); setSelectedTopicId(null); setResultData(null); };
 
     return (
         <div className="max-w-5xl mx-auto py-6 px-4">
-            {view === 'home' && (
-                <QuizHome onSelectTopic={handleSelectTopic} />
-            )}
-            {view === 'game' && (
-                <QuizGame
-                    topicId={selectedTopicId}
-                    onFinish={handleFinishQuiz}
-                    onCancel={handleReset}
-                />
-            )}
-            {view === 'result' && (
-                <QuizResult
-                    data={resultData}
-                    onReset={handleReset}
-                />
-            )}
+            {view === 'home' && <QuizHome onSelectTopic={handleSelectTopic} />}
+            {view === 'game' && <QuizGame topicId={selectedTopicId} onFinish={handleFinishQuiz} onCancel={handleReset} />}
+            {view === 'result' && <QuizResult data={resultData} onReset={handleReset} />}
         </div>
     );
 };

@@ -2,14 +2,12 @@ const mongoose = require("mongoose");
 
 const quizQuestionSchema = new mongoose.Schema({
     topicId: { type: String, required: true },
-    level: { type: Number, required: true },
+    skill: { type: String, required: true }, // replaced: level
     questionText: { type: String, required: true },
     options: { type: [String], required: true },
     correctAnswer: { type: Number, required: true },
-    source: { type: String, default: "seed" } // "seed" or "ai" or "ai_content"
+    explanation: { type: String, default: "" },
+    source: { type: String, default: "seed" } // "seed" or "ai"
 }, { timestamps: true });
-
-// TTL Index: Automatically delete documents 30 days (2592000 seconds) after createdAt
-quizQuestionSchema.index({ createdAt: 1 }, { expireAfterSeconds: 2592000 });
 
 module.exports = mongoose.model("QuizQuestion", quizQuestionSchema);
