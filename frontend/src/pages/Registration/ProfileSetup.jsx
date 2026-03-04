@@ -53,7 +53,7 @@ function ProfileSetup() {
 
     const role = regData.role || 'student';
     const ismentor = role === 'mentor';
-    const destination = ismentor ? '/admin' : '/dashboard';
+    const destination = ismentor ? '/mentor' : '/dashboard';
 
     const [form, setForm] = useState({
         about: '',

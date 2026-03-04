@@ -40,8 +40,10 @@ function Login() {
             localStorage.setItem("user", JSON.stringify(data.user));
 
             // Navigate based on role
-            if (data.user.role === "mentor") {
+            if (data.user.role === "admin") {
                 navigate("/admin");
+            } else if (data.user.role === "mentor") {
+                navigate("/mentor");
             } else {
                 navigate("/dashboard");
             }

@@ -29,7 +29,7 @@ const MeetingRoom = () => {
     const myUserId = useRef(null);
 
     // Detect base route for navigation (admin vs student)
-    const basePath = window.location.pathname.startsWith('/admin') ? '/admin' : '/dashboard';
+    const basePath = window.location.pathname.startsWith('/mentor') ? '/mentor' : '/dashboard';
 
     // ── Socket: only when meetingId is present ─────────────────────────────────
     useEffect(() => {

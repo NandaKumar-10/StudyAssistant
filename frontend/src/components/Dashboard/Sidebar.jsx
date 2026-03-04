@@ -5,7 +5,6 @@ import {
     BookOpen,
     FileQuestion,
     Video,
-    History,
     MessageCircle,
     UsersRound,
     ChevronLeft,
@@ -37,7 +36,6 @@ const Sidebar = () => {
         { name: 'Connect', path: '/dashboard/connect', icon: UsersRound },
         { name: 'Chats', path: '/dashboard/chats', icon: MessageCircle },
         { name: 'Schedule', path: '/dashboard/schedule', icon: Calendar },
-        { name: 'History', path: '/dashboard/history', icon: History },
     ];
 
     return (

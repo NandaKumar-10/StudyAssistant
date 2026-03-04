@@ -1,9 +1,10 @@
 import React, { useState, useEffect, useRef } from 'react';
 import {
-    Search, Send, Ban, CheckCircle2, Lock, MessageCircle, Phone, Video, MoreVertical, Calendar, Clock, X
+    Search, Send, Ban, CheckCircle2, Lock, MessageCircle, Video, Calendar, Clock, X
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { io } from 'socket.io-client';
+import { DatePicker, TimePicker } from '@/components/shared/SchedulePickers';
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 const API = import.meta.env.VITE_API_URL;
@@ -420,67 +421,83 @@ const Chats = () => {
             {/* Schedule Meeting Modal */}
             {showScheduleModal && (
                 <div className="absolute inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm rounded-xl">
-                    <div className="bg-white rounded-2xl shadow-xl w-full max-w-md p-6">
-                        <div className="flex justify-between items-center mb-5">
-                            <h2 className="text-xl font-bold flex items-center text-gray-800">
-                                <Calendar className="mr-2 text-purple-600" />
-                                Schedule with {selectedContact?.name}
-                            </h2>
-                            <button onClick={() => setShowScheduleModal(false)} className="text-gray-400 hover:text-gray-600">
+                    <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden">
+
+                        {/* Modal gradient header */}
+                        <div className="bg-gradient-to-r from-purple-600 to-indigo-600 px-6 py-5 flex items-center justify-between">
+                            <div className="flex items-center gap-3">
+                                <div className="w-9 h-9 bg-white/20 rounded-xl flex items-center justify-center">
+                                    <Calendar size={18} className="text-white" />
+                                </div>
+                                <div>
+                                    <h2 className="text-white font-bold text-base leading-tight">Schedule a Meeting</h2>
+                                    <p className="text-purple-200 text-xs">with {selectedContact?.name}</p>
+                                </div>
+                            </div>
+                            <button
+                                onClick={() => setShowScheduleModal(false)}
+                                className="text-white/60 hover:text-white transition-colors"
+                            >
                                 <X size={20} />
                             </button>
                         </div>
-                        <form onSubmit={handleSchedule}>
-                            <div className="space-y-4">
+
+                        <form onSubmit={handleSchedule} className="p-6">
+                            <div className="space-y-5">
+
+                                {/* Topic */}
                                 <div>
-                                    <label className="block text-sm font-medium text-gray-700 mb-1">Topic</label>
+                                    <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">Session Topic</label>
                                     <input
                                         type="text"
                                         required
                                         value={schedTopic}
                                         onChange={(e) => setSchedTopic(e.target.value)}
-                                        placeholder="E.g. Math Review, Project Help"
-                                        className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-purple-400 outline-none"
+                                        placeholder="E.g. Math Review, Project Help…"
+                                        className="w-full px-4 py-3 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-purple-400 focus:border-transparent outline-none placeholder-gray-300 transition-all"
                                     />
                                 </div>
+
+                                {/* Date & Time side by side */}
                                 <div className="grid grid-cols-2 gap-4">
+
+                                    {/* Date */}
                                     <div>
-                                        <label className="block text-sm font-medium text-gray-700 mb-1">Date</label>
-                                        <input
-                                            type="date"
-                                            required
+                                        <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">Date</label>
+                                        <DatePicker
                                             value={schedDate}
-                                            onChange={(e) => setSchedDate(e.target.value)}
-                                            min={new Date().toISOString().split('T')[0]}
-                                            className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-purple-400 outline-none"
+                                            onChange={setSchedDate}
+                                            minDate={new Date().toISOString().split('T')[0]}
                                         />
                                     </div>
+
+                                    {/* Time */}
                                     <div>
-                                        <label className="block text-sm font-medium text-gray-700 mb-1">Time</label>
-                                        <input
-                                            type="time"
-                                            required
+                                        <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">Time</label>
+                                        <TimePicker
                                             value={schedTime}
-                                            onChange={(e) => setSchedTime(e.target.value)}
-                                            className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-purple-400 outline-none"
+                                            onChange={setSchedTime}
                                         />
                                     </div>
                                 </div>
                             </div>
-                            <div className="mt-6 flex justify-end gap-3">
+
+                            {/* Actions */}
+                            <div className="mt-7 flex justify-end gap-3">
                                 <button
                                     type="button"
                                     onClick={() => setShowScheduleModal(false)}
-                                    className="px-4 py-2 border border-gray-200 text-gray-600 rounded-lg hover:bg-gray-50"
+                                    className="px-5 py-2.5 border border-gray-200 text-gray-600 text-sm font-medium rounded-xl hover:bg-gray-50 transition-colors"
                                 >
                                     Cancel
                                 </button>
                                 <button
                                     type="submit"
                                     disabled={scheduling}
-                                    className="px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 flex items-center disabled:opacity-50"
+                                    className="px-6 py-2.5 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 text-white text-sm font-bold rounded-xl shadow-md shadow-purple-200 flex items-center gap-2 transition-all disabled:opacity-50"
                                 >
-                                    {scheduling ? 'Scheduling...' : 'Confirm Schedule'}
+                                    <Calendar size={14} />
+                                    {scheduling ? 'Scheduling…' : 'Confirm Schedule'}
                                 </button>
                             </div>
                         </form>

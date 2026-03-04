@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Calendar, Clock, Video, User, X, XCircle } from 'lucide-react';
+import { Calendar, Clock, Video, User, X, XCircle, CheckCircle2, AlertCircle } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 
 const API = import.meta.env.VITE_API_URL;
@@ -48,16 +48,45 @@ const StudentSchedule = () => {
         navigate(`/meeting/${meetingId}`);
     };
 
-    const canJoinMeeting = (dateStr, timeStr) => {
-        if (!dateStr || !timeStr) return true;
+    // Parse meeting datetime (supports 'HH:MM' 24h and 'H:MM AM/PM' 12h)
+    const parseMeetingTime = (dateStr, timeStr) => {
+        if (!dateStr || !timeStr) return null;
         try {
-            const meetingTime = new Date(`${dateStr}T${timeStr}`);
-            const now = new Date();
-            // Allow joining if current time is within 5 minutes (300,000 ms) before the meeting
-            return now.getTime() >= (meetingTime.getTime() - 300000);
-        } catch (e) {
-            return true;
-        }
+            // Try ISO first
+            const iso = new Date(`${dateStr}T${timeStr}`);
+            if (!isNaN(iso)) return iso;
+            // Handle 12-hour format e.g. "2:30 PM"
+            const [timePart, meridiem] = timeStr.split(' ');
+            let [h, m] = timePart.split(':').map(Number);
+            if (meridiem === 'PM' && h !== 12) h += 12;
+            if (meridiem === 'AM' && h === 12) h = 0;
+            const dt = new Date(dateStr);
+            dt.setHours(h, m, 0, 0);
+            return isNaN(dt) ? null : dt;
+        } catch (e) { return null; }
+    };
+
+    const canJoinMeeting = (dateStr, timeStr) => {
+        const mt = parseMeetingTime(dateStr, timeStr);
+        if (!mt) return true;
+        const now = new Date();
+        // Allow joining from 5 min before until 60 min after start
+        return now >= mt - 300000 && now <= mt.getTime() + 3600000;
+    };
+
+    // Returns 'upcoming' | 'joinable' | 'finished' | 'missed' | 'cancelled' | 'completed'
+    const getMeetingState = (meeting) => {
+        if (meeting.status === 'cancelled') return 'cancelled';
+        if (meeting.status === 'completed') return 'completed';
+        const mt = parseMeetingTime(meeting.date, meeting.time);
+        if (!mt) return meeting.status;
+        const now = new Date();
+        const meetingEndWindow = mt.getTime() + 3600000; // 60 min after start
+        const joinWindow = mt.getTime() - 300000;       // 5 min before start
+        if (now < joinWindow) return 'upcoming';
+        if (now <= meetingEndWindow) return 'joinable';
+        // Past the end window
+        return joinedMeetings[meeting.meetingId] ? 'finished' : 'missed';
     };
 
     const handleCancel = async (e) => {
@@ -114,12 +143,19 @@ const StudentSchedule = () => {
                 ) : (
                     <div className="divide-y divide-gray-100">
                         {meetings.map((meeting) => {
-                            // Find out who the other person is
                             const isOwner = currentUser?.id === meeting.owner?._id;
                             const otherUser = isOwner ? meeting.participant : meeting.owner;
+                            const state = getMeetingState(meeting);
 
-                            const isJoinable = canJoinMeeting(meeting.date, meeting.time);
-                            const hasJoined = joinedMeetings[meeting.meetingId];
+                            const statusConfig = {
+                                upcoming: { label: 'Upcoming', cls: 'bg-green-100 text-green-800', icon: null },
+                                joinable: { label: 'Live Now', cls: 'bg-purple-100 text-purple-800', icon: null },
+                                finished: { label: 'Finished', cls: 'bg-blue-100 text-blue-800', icon: <CheckCircle2 size={12} className="mr-1" /> },
+                                missed: { label: 'Missed', cls: 'bg-orange-100 text-orange-800', icon: <AlertCircle size={12} className="mr-1" /> },
+                                completed: { label: 'Completed', cls: 'bg-gray-100 text-gray-800', icon: null },
+                                cancelled: { label: 'Cancelled', cls: 'bg-red-100 text-red-800', icon: null },
+                            };
+                            const { label, cls, icon } = statusConfig[state] || statusConfig.upcoming;
 
                             return (
                                 <div key={meeting._id} className="p-5 hover:bg-gray-50 transition-colors flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
@@ -140,20 +176,25 @@ const StudentSchedule = () => {
                                     </div>
 
                                     <div className="flex flex-col sm:items-end gap-2 shrink-0">
-                                        <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium ${meeting.status === 'cancelled' ? 'bg-red-100 text-red-800' :
-                                            meeting.status === 'completed' ? 'bg-gray-100 text-gray-800' :
-                                                'bg-green-100 text-green-800'
-                                            }`}>
-                                            {meeting.status}
+                                        <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium ${cls}`}>
+                                            {icon}{label}
                                         </span>
-                                        {meeting.status === 'cancelled' && meeting.cancellationReason && (
+
+                                        {state === 'cancelled' && meeting.cancellationReason && (
                                             <div className="text-xs text-red-500 max-w-xs text-right mt-1">
                                                 Reason: {meeting.cancellationReason}
                                             </div>
                                         )}
-                                        {meeting.status !== 'cancelled' && (
+
+                                        {state === 'missed' && (
+                                            <div className="text-xs text-orange-500 max-w-xs text-right mt-1">
+                                                You didn't attend this session.
+                                            </div>
+                                        )}
+
+                                        {(state === 'upcoming' || state === 'joinable') && (
                                             <div className="flex gap-2">
-                                                {meeting.status === 'upcoming' && (
+                                                {state === 'upcoming' && (
                                                     <button
                                                         onClick={() => {
                                                             setSelectedMeetingId(meeting._id);
@@ -165,17 +206,17 @@ const StudentSchedule = () => {
                                                     </button>
                                                 )}
                                                 <button
-                                                    onClick={() => isJoinable && handleJoin(meeting.meetingId)}
-                                                    disabled={!isJoinable}
-                                                    className={`mt-2 flex items-center gap-2 px-4 py-2 font-medium rounded-lg transition-colors text-sm ${!isJoinable
+                                                    onClick={() => state === 'joinable' && handleJoin(meeting.meetingId)}
+                                                    disabled={state !== 'joinable'}
+                                                    className={`mt-2 flex items-center gap-2 px-4 py-2 font-medium rounded-lg transition-colors text-sm ${state !== 'joinable'
                                                             ? 'bg-gray-100 text-gray-400 cursor-not-allowed border border-gray-200'
-                                                            : hasJoined
+                                                            : joinedMeetings[meeting.meetingId]
                                                                 ? 'bg-green-600 hover:bg-green-700 text-white'
                                                                 : 'bg-purple-600 hover:bg-purple-700 text-white'
                                                         }`}
                                                 >
                                                     <Video size={16} />
-                                                    {!isJoinable ? 'Starts Soon' : hasJoined ? 'In Progress (Rejoin)' : 'Join Session'}
+                                                    {state !== 'joinable' ? 'Starts Soon' : joinedMeetings[meeting.meetingId] ? 'Rejoin Session' : 'Join Session'}
                                                 </button>
                                             </div>
                                         )}

@@ -14,7 +14,6 @@ import Profile from './pages/Dashboard/Profile'
 import EditProfile from './pages/Dashboard/EditProfile'
 import FreeLearning from './pages/Dashboard/FreeLearning'
 import Quizzes from './pages/Dashboard/Quizzes'
-import History from './pages/Dashboard/History'
 import Chats from './pages/Dashboard/Chats'
 import Connect from './pages/Dashboard/Connect'
 import AdminDashboard from './pages/Admin/AdminDashboard'
@@ -23,6 +22,11 @@ import AdminProfile from './pages/Admin/AdminProfile'
 import AdminEditProfile from './pages/Admin/AdminEditProfile'
 import AdminSchedule from './pages/Admin/AdminSchedule'
 import MentorChats from './pages/Admin/MentorChats'
+import CreateMentorQuiz from './pages/Admin/CreateMentorQuiz'
+import SuperAdminLayout from './layouts/SuperAdminLayout'
+import SuperAdminDashboard from './pages/SuperAdmin/SuperAdminDashboard'
+import SuperAdminResources from './pages/SuperAdmin/SuperAdminResources'
+import SuperAdminRequests from './pages/SuperAdmin/SuperAdminRequests'
 import ProtectedRoute from './components/ProtectedRoute'
 import StudentSchedule from './pages/Dashboard/StudentSchedule'
 
@@ -31,7 +35,7 @@ function App() {
   const router = createBrowserRouter(
     [
       {
-        path: "/admin",
+        path: "/mentor",
         element: (
           <ProtectedRoute requiredRole="mentor">
             <AdminLayout />
@@ -46,6 +50,21 @@ function App() {
           { path: "meetings", element: <MeetingRoom /> },
           { path: "meetings/:meetingId", element: <MeetingRoom /> },
           { path: "chats", element: <MentorChats /> },
+          { path: "create-quiz", element: <CreateMentorQuiz /> },
+        ],
+      },
+      {
+        path: "/admin",
+        element: (
+          <ProtectedRoute requiredRole="admin">
+            <SuperAdminLayout />
+          </ProtectedRoute>
+        ),
+        children: [
+          { index: true, element: <Navigate to="dashboard" replace /> },
+          { path: "dashboard", element: <SuperAdminDashboard /> },
+          { path: "resources", element: <SuperAdminResources /> },
+          { path: "requests", element: <SuperAdminRequests /> },
         ],
       },
       {
@@ -84,7 +103,6 @@ function App() {
           { path: "schedule", element: <StudentSchedule /> },
           { path: "meetings", element: <MeetingRoom /> },
           { path: "meetings/:meetingId", element: <MeetingRoom /> },
-          { path: "history", element: <History /> },
           { path: "chats", element: <Chats /> },
           { path: "connect", element: <Connect /> },
         ],

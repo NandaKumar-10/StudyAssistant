@@ -8,7 +8,8 @@ import {
     MessageCircle,
     ChevronLeft,
     ChevronRight,
-    LogOut
+    LogOut,
+    BookOpen
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -27,11 +28,12 @@ const AdminSidebar = () => {
     };
 
     const navItems = [
-        { name: 'Profile', path: '/admin/profile', icon: User },
-        { name: 'My Students', path: '/admin/dashboard', icon: Users },
-        { name: 'Schedule', path: '/admin/schedule', icon: Calendar },
-        { name: 'Meetings', path: '/admin/meetings', icon: Video },
-        { name: 'Chats', path: '/admin/chats', icon: MessageCircle },
+        { name: 'Profile', path: '/mentor/profile', icon: User },
+        { name: 'My Students', path: '/mentor/dashboard', icon: Users },
+        { name: 'Schedule', path: '/mentor/schedule', icon: Calendar },
+        { name: 'Meetings', path: '/mentor/meetings', icon: Video },
+        { name: 'Chats', path: '/mentor/chats', icon: MessageCircle },
+        { name: 'Create Quiz', path: '/mentor/create-quiz', icon: BookOpen },
     ];
 
     return (

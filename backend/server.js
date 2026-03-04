@@ -10,6 +10,8 @@ const userRoutes = require("./routes/user");
 const meetingRoutes = require("./routes/meetings");
 const contactRoutes = require("./routes/contact");
 const quizRoutes = require("./routes/quiz");
+const mentorQuizRoutes = require("./routes/mentorQuiz");
+const adminRoutes = require("./routes/admin");
 const { initializeSocket } = require("./socket");
 const initializePersonalSocket = require("./personalsockets");
 
@@ -29,6 +31,8 @@ app.use("/api/user", userRoutes);
 app.use("/api/meetings", meetingRoutes);
 app.use("/api/contact", contactRoutes);
 app.use("/api/quiz", quizRoutes);
+app.use("/api/mentor-quiz", mentorQuizRoutes);
+app.use("/api/admin", adminRoutes);
 
 app.get("/", (req, res) => {
     res.send("Backend is running 🚀");
@@ -45,6 +49,6 @@ initializePersonalSocket(io);
 // Start server
 const PORT = process.env.PORT || 5000;
 
-server.listen(PORT, () => {
+server.listen(PORT, "0.0.0.0", () => {
     console.log(`🚀 Server running on http://localhost:${PORT}`);
 });

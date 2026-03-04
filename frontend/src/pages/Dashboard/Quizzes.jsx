@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import {
     Clock, CheckCircle, XCircle, AlertCircle,
     Brain, Code, Globe, Database, ArrowRight,
-    RotateCcw, Lightbulb, Target
+    RotateCcw, Lightbulb, Target, KeyRound, Loader2
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -28,38 +28,110 @@ const API = 'http://localhost:5000';
 
 // ─── QuizHome ──────────────────────────────────────────────────────────────────
 
-const QuizHome = ({ onSelectTopic }) => (
-    <div className="space-y-6">
-        <div>
-            <h1 className="text-3xl font-bold text-gray-800">Quizzes</h1>
-            <p className="text-gray-500 mt-2">12 adaptive questions per quiz. Get detailed skill feedback at the end.</p>
-        </div>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {topics.map((topic) => (
-                <div
-                    key={topic.id}
-                    onClick={() => onSelectTopic(topic.id)}
-                    className="bg-white p-6 rounded-xl shadow-sm border border-gray-100 hover:shadow-md transition-all cursor-pointer group"
-                >
-                    <div className="flex items-start justify-between">
-                        <div className={cn("p-3 rounded-lg", topic.bgColor)}>
-                            <topic.icon className={cn("w-6 h-6", topic.color)} />
-                        </div>
-                        <div className="opacity-0 group-hover:opacity-100 transition-opacity">
-                            <ArrowRight className="text-gray-400 group-hover:text-purple-600" />
-                        </div>
+const QuizHome = ({ onSelectTopic, onJoinMentorQuiz }) => {
+    const [code, setCode] = useState('');
+    const [joining, setJoining] = useState(false);
+    const [joinError, setJoinError] = useState('');
+
+    const handleJoin = async (e) => {
+        e.preventDefault();
+        const trimmed = code.trim().toUpperCase();
+        if (!trimmed) return;
+        setJoining(true);
+        setJoinError('');
+        try {
+            const token = localStorage.getItem('token');
+            const res = await fetch(`${API}/api/mentor-quiz/join/${trimmed}`, {
+                headers: { Authorization: `Bearer ${token}` },
+            });
+            if (!res.ok) {
+                const d = await res.json();
+                setJoinError(d.message || 'Invalid code.');
+                return;
+            }
+            const quizData = await res.json();
+            onJoinMentorQuiz(quizData);
+        } catch (e) {
+            setJoinError('Could not connect. Try again.');
+        } finally {
+            setJoining(false);
+        }
+    };
+
+    return (
+        <div className="space-y-8">
+            <div>
+                <h1 className="text-3xl font-bold text-gray-800">Quizzes</h1>
+                <p className="text-gray-500 mt-2">12 adaptive questions per quiz. Get detailed skill feedback at the end.</p>
+            </div>
+
+            {/* ── Mentor Quiz Code Entry ── */}
+            <div className="bg-gradient-to-r from-indigo-50 to-purple-50 border border-purple-100 rounded-2xl p-6">
+                <div className="flex items-start gap-4">
+                    <div className="w-11 h-11 bg-purple-100 rounded-xl flex items-center justify-center shrink-0">
+                        <KeyRound size={20} className="text-purple-600" />
                     </div>
-                    <h3 className="text-xl font-bold text-gray-900 mt-4 mb-2 group-hover:text-purple-700 transition-colors">{topic.title}</h3>
-                    <p className="text-gray-600 text-sm leading-relaxed">{topic.description}</p>
-                    <div className="mt-4 flex items-center text-sm font-medium text-purple-600">
-                        <span>12 questions · Skill analysis</span>
-                        <ArrowRight className="w-4 h-4 ml-1" />
+                    <div className="flex-1">
+                        <h2 className="font-bold text-gray-800 text-base">Join a Mentor Quiz</h2>
+                        <p className="text-gray-500 text-sm mt-0.5 mb-3">Enter the 6-character code shared by your mentor.</p>
+                        <form onSubmit={handleJoin} className="flex gap-2">
+                            <input
+                                type="text"
+                                value={code}
+                                onChange={e => { setCode(e.target.value.toUpperCase()); setJoinError(''); }}
+                                placeholder="e.g. AB12CD"
+                                maxLength={6}
+                                className="flex-1 max-w-xs px-4 py-2.5 border border-purple-200 rounded-xl text-sm font-mono tracking-widest font-bold uppercase text-center focus:ring-2 focus:ring-purple-400 focus:border-transparent outline-none bg-white placeholder:font-normal placeholder:tracking-normal placeholder:uppercase"
+                            />
+                            <button
+                                type="submit"
+                                disabled={joining || code.trim().length < 3}
+                                className="flex items-center gap-2 px-5 py-2.5 bg-purple-600 hover:bg-purple-700 text-white text-sm font-bold rounded-xl transition-colors disabled:opacity-50"
+                            >
+                                {joining ? <Loader2 size={15} className="animate-spin" /> : <ArrowRight size={15} />}
+                                {joining ? 'Joining…' : 'Enter Quiz'}
+                            </button>
+                        </form>
+                        {joinError && (
+                            <p className="mt-2 text-sm text-red-600 flex items-center gap-1">
+                                <AlertCircle size={14} /> {joinError}
+                            </p>
+                        )}
                     </div>
                 </div>
-            ))}
+            </div>
+
+            {/* ── AI Quizzes ── */}
+            <div>
+                <h2 className="text-sm font-bold text-gray-500 uppercase tracking-wider mb-4">AI-Generated Quizzes</h2>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    {topics.map((topic) => (
+                        <div
+                            key={topic.id}
+                            onClick={() => onSelectTopic(topic.id)}
+                            className="bg-white p-6 rounded-xl shadow-sm border border-gray-100 hover:shadow-md transition-all cursor-pointer group"
+                        >
+                            <div className="flex items-start justify-between">
+                                <div className={cn("p-3 rounded-lg", topic.bgColor)}>
+                                    <topic.icon className={cn("w-6 h-6", topic.color)} />
+                                </div>
+                                <div className="opacity-0 group-hover:opacity-100 transition-opacity">
+                                    <ArrowRight className="text-gray-400 group-hover:text-purple-600" />
+                                </div>
+                            </div>
+                            <h3 className="text-xl font-bold text-gray-900 mt-4 mb-2 group-hover:text-purple-700 transition-colors">{topic.title}</h3>
+                            <p className="text-gray-600 text-sm leading-relaxed">{topic.description}</p>
+                            <div className="mt-4 flex items-center text-sm font-medium text-purple-600">
+                                <span>12 questions · Skill analysis</span>
+                                <ArrowRight className="w-4 h-4 ml-1" />
+                            </div>
+                        </div>
+                    ))}
+                </div>
+            </div>
         </div>
-    </div>
-);
+    );
+};
 
 // ─── QuizGame ──────────────────────────────────────────────────────────────────
 
@@ -257,6 +329,138 @@ const QuizGame = ({ topicId, onFinish, onCancel }) => {
     );
 };
 
+// ─── MentorQuizGame ────────────────────────────────────────────────────────────
+
+const MentorQuizGame = ({ quizData, onFinish, onCancel }) => {
+    const { quizId, title, questions } = quizData;
+    const [currentIndex, setCurrentIndex] = useState(0);
+    const [answers, setAnswers] = useState([]);
+    const [selectedAnswer, setSelectedAnswer] = useState(null);
+    const [submitting, setSubmitting] = useState(false);
+    const [error, setError] = useState(null);
+
+    const currentQuestion = questions[currentIndex];
+    const isLastQuestion = currentIndex === questions.length - 1;
+    const progress = (currentIndex / questions.length) * 100;
+
+    const SKILL_META = {
+        conceptual: { label: 'Conceptual', color: 'bg-blue-100 text-blue-800' },
+        problem_solving: { label: 'Problem Solving', color: 'bg-purple-100 text-purple-800' },
+        syntax: { label: 'Syntax', color: 'bg-yellow-100 text-yellow-800' },
+        debugging: { label: 'Debugging', color: 'bg-red-100 text-red-800' },
+        best_practices: { label: 'Best Practices', color: 'bg-green-100 text-green-800' },
+        architecture: { label: 'Architecture', color: 'bg-indigo-100 text-indigo-800' },
+    };
+
+    const handleNext = async () => {
+        if (selectedAnswer === null) return;
+        const updatedAnswers = [
+            ...answers,
+            { questionText: currentQuestion.questionText, answerIndex: selectedAnswer },
+        ];
+        setAnswers(updatedAnswers);
+
+        if (!isLastQuestion) {
+            setCurrentIndex(i => i + 1);
+            setSelectedAnswer(null);
+            return;
+        }
+
+        setSubmitting(true);
+        try {
+            const token = localStorage.getItem('token');
+            const res = await fetch(`${API}/api/mentor-quiz/submit`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+                body: JSON.stringify({ quizId, answers: updatedAnswers }),
+            });
+            if (!res.ok) throw new Error('Failed to submit.');
+            onFinish(await res.json());
+        } catch (e) {
+            setError(e.message);
+        } finally {
+            setSubmitting(false);
+        }
+    };
+
+    if (error) return (
+        <div className="bg-red-50 p-6 rounded-xl text-center space-y-4 max-w-lg mx-auto border border-red-100">
+            <AlertCircle className="w-12 h-12 text-red-500 mx-auto" />
+            <h3 className="text-xl font-bold text-red-900">Error</h3>
+            <p className="text-red-700">{error}</p>
+            <button onClick={onCancel} className="px-6 py-2 bg-white text-red-600 font-bold rounded-lg border border-red-200">Go Back</button>
+        </div>
+    );
+
+    const skillMeta = SKILL_META[currentQuestion.skill] || { label: currentQuestion.skill || '', color: 'bg-gray-100 text-gray-600' };
+
+    return (
+        <div className="max-w-3xl mx-auto space-y-6">
+            <div className="bg-white p-4 rounded-xl shadow-sm border border-gray-100">
+                <div className="flex justify-between items-center mb-3">
+                    <button onClick={onCancel} className="text-gray-400 hover:text-red-500 transition-colors text-sm">Cancel Quiz</button>
+                    <div className="text-right">
+                        <span className="text-sm font-medium text-gray-500">Mentor Quiz</span>
+                        <h2 className="text-lg font-bold text-gray-800">{title}</h2>
+                    </div>
+                </div>
+                <div className="w-full bg-gray-100 rounded-full h-2">
+                    <div className="h-2 bg-purple-500 rounded-full transition-all duration-500" style={{ width: `${progress}%` }} />
+                </div>
+                <div className="flex justify-between mt-1">
+                    <span className="text-xs text-gray-400">Question {currentIndex + 1} of {questions.length}</span>
+                    <span className="text-xs text-gray-400">{Math.round(progress)}% complete</span>
+                </div>
+            </div>
+
+            <div className="bg-white p-8 rounded-xl shadow-sm border border-gray-100">
+                <div className="flex justify-between items-center mb-6">
+                    <span className="bg-purple-100 text-purple-700 px-3 py-1 rounded-full text-sm font-bold">Question {currentIndex + 1}</span>
+                    {currentQuestion.skill && quizData.type === 'advanced' && (
+                        <span className={cn('px-2.5 py-1 rounded-full text-xs font-bold', skillMeta.color)}>{skillMeta.label}</span>
+                    )}
+                </div>
+                <h3 className="text-2xl font-bold text-gray-900 mb-8 leading-snug">{currentQuestion.questionText}</h3>
+                <div className="space-y-4">
+                    {currentQuestion.options.map((option, index) => {
+                        const isSelected = selectedAnswer === index;
+                        return (
+                            <button
+                                key={index}
+                                onClick={() => setSelectedAnswer(index)}
+                                disabled={submitting}
+                                className={cn(
+                                    'w-full text-left p-4 rounded-xl border-2 transition-all duration-200 flex items-center group',
+                                    isSelected ? 'border-purple-600 bg-purple-50' : 'border-gray-100 hover:border-purple-200 hover:bg-gray-50',
+                                    submitting && !isSelected && 'opacity-50 cursor-not-allowed'
+                                )}
+                            >
+                                <div className={cn('w-8 h-8 rounded-full border-2 flex items-center justify-center mr-4 transition-colors flex-shrink-0', isSelected ? 'border-purple-600 bg-purple-600 text-white' : 'border-gray-300 text-gray-400')}>
+                                    {isSelected ? <div className="w-2 h-2 bg-white rounded-full" /> : <span className="text-sm font-bold">{String.fromCharCode(65 + index)}</span>}
+                                </div>
+                                <span className={cn('text-base font-medium', isSelected ? 'text-purple-900' : 'text-gray-700')}>{option}</span>
+                            </button>
+                        );
+                    })}
+                </div>
+                <div className="mt-8 flex justify-end">
+                    <button
+                        onClick={handleNext}
+                        disabled={selectedAnswer === null || submitting}
+                        className={cn(
+                            'px-8 py-3 rounded-lg font-bold text-white transition-all shadow-md flex items-center',
+                            selectedAnswer !== null && !submitting ? 'bg-purple-600 hover:bg-purple-700 transform hover:-translate-y-0.5' : 'bg-gray-300 cursor-not-allowed'
+                        )}
+                    >
+                        {submitting ? 'Submitting…' : isLastQuestion ? 'Finish Quiz' : 'Next Question'}
+                        {!submitting && <ArrowRight className="ml-2 w-5 h-5" />}
+                    </button>
+                </div>
+            </div>
+        </div>
+    );
+};
+
 // ─── QuizResult ────────────────────────────────────────────────────────────────
 
 const QuizResult = ({ data, onReset }) => {
@@ -437,18 +641,22 @@ const QuizResult = ({ data, onReset }) => {
 // ─── Main Container ────────────────────────────────────────────────────────────
 
 const Quizzes = () => {
-    const [view, setView] = useState('home'); // 'home' | 'game' | 'result'
+    // view: 'home' | 'game' | 'mentor-game' | 'result'
+    const [view, setView] = useState('home');
     const [selectedTopicId, setSelectedTopicId] = useState(null);
+    const [mentorQuizData, setMentorQuizData] = useState(null);
     const [resultData, setResultData] = useState(null);
 
     const handleSelectTopic = (topicId) => { setSelectedTopicId(topicId); setView('game'); };
     const handleFinishQuiz = (data) => { setResultData(data); setView('result'); };
-    const handleReset = () => { setView('home'); setSelectedTopicId(null); setResultData(null); };
+    const handleJoinMentorQuiz = (quizData) => { setMentorQuizData(quizData); setView('mentor-game'); };
+    const handleReset = () => { setView('home'); setSelectedTopicId(null); setResultData(null); setMentorQuizData(null); };
 
     return (
         <div className="max-w-5xl mx-auto py-6 px-4">
-            {view === 'home' && <QuizHome onSelectTopic={handleSelectTopic} />}
+            {view === 'home' && <QuizHome onSelectTopic={handleSelectTopic} onJoinMentorQuiz={handleJoinMentorQuiz} />}
             {view === 'game' && <QuizGame topicId={selectedTopicId} onFinish={handleFinishQuiz} onCancel={handleReset} />}
+            {view === 'mentor-game' && <MentorQuizGame quizData={mentorQuizData} onFinish={handleFinishQuiz} onCancel={handleReset} />}
             {view === 'result' && <QuizResult data={resultData} onReset={handleReset} />}
         </div>
     );

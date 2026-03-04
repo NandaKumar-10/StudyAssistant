@@ -114,7 +114,7 @@ router.put("/block/:contactUserId", protect, async (req, res) => {
 });
 
 // ─── GET /api/contact/my-students ──────────────────────────────────────────────
-// Fetch students attached to the current mentor
+// Fetch students attached to the current mentor with real analytics
 router.get("/my-students", protect, async (req, res) => {
     try {
         const { _id: userId, role } = req.user;
@@ -122,6 +122,9 @@ router.get("/my-students", protect, async (req, res) => {
         if (role !== "mentor") {
             return res.status(403).json({ message: "Only mentors can access this route." });
         }
+
+        const QuizSession = require("../models/QuizSession");
+        const ScheduledMeeting = require("../models/ScheduledMeeting");
 
         const contacts = await Contact.find({ userId });
 
@@ -137,22 +140,85 @@ router.get("/my-students", protect, async (req, res) => {
                     .toUpperCase()
                     .slice(0, 2);
 
-                // Provide sensible defaults since deep analytics models don't exist yet
-                // For a highly robust app, these would query Progress/Score/Attendance models.
+                // ── Quiz analytics ──────────────────────────────────────────
+                const sessions = await QuizSession.find({
+                    userId: u._id,
+                    completed: true,
+                }).select("score questions skillScores createdAt topicId").lean();
+
+                const totalQuizzes = sessions.length;
+                const totalScore = sessions.reduce((acc, s) => acc + (s.score || 0), 0);
+                const maxPossible = sessions.reduce((acc, s) => acc + (s.questions?.length || 0) * 10, 0);
+                const avgPercent = maxPossible > 0
+                    ? Math.round((totalScore / maxPossible) * 100)
+                    : null;
+
+                // Aggregate skill scores across all sessions
+                const skillTotals = {};
+                const skillCounts = {};
+                for (const s of sessions) {
+                    if (s.skillScores) {
+                        for (const [skill, pts] of Object.entries(s.skillScores)) {
+                            skillTotals[skill] = (skillTotals[skill] || 0) + pts;
+                            skillCounts[skill] = (skillCounts[skill] || 0) + 1;
+                        }
+                    }
+                }
+                const skillBreakdown = Object.entries(skillTotals).map(([skill, pts]) => ({
+                    skill,
+                    totalPoints: pts,
+                    sessions: skillCounts[skill],
+                })).sort((a, b) => b.totalPoints - a.totalPoints);
+
+                // Most recent quiz sessions (last 5)
+                const recentSessions = sessions
+                    .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
+                    .slice(0, 5)
+                    .map(s => ({
+                        topicId: s.topicId,
+                        score: s.score,
+                        total: (s.questions?.length || 0) * 10,
+                        createdAt: s.createdAt,
+                    }));
+
+                // ── Meeting analytics ────────────────────────────────────────
+                const meetingsAttended = await ScheduledMeeting.countDocuments({
+                    $or: [
+                        { owner: u._id },
+                        { participant: u._id }
+                    ],
+                    status: "completed"
+                });
+
+                const upcomingMeetings = await ScheduledMeeting.countDocuments({
+                    $or: [
+                        { owner: u._id },
+                        { participant: u._id }
+                    ],
+                    status: "upcoming"
+                });
+
                 return {
                     id: u._id.toString(),
                     name: u.name,
                     email: u.email,
-                    grade: "A", // Default mock
-                    attendance: 100, // Default mock
-                    coursesCompleted: 0, // Default mock
-                    learningHours: 0, // Default mock
-                    avatar: initials
+                    avatar: initials,
+                    quizStats: {
+                        totalQuizzes,
+                        avgPercent,
+                        totalScore,
+                        maxPossible,
+                        recentSessions,
+                        skillBreakdown,
+                    },
+                    meetingStats: {
+                        attended: meetingsAttended,
+                        upcoming: upcomingMeetings,
+                    }
                 };
             })
         );
 
-        // Return valid non-null students
         res.json(students.filter(Boolean));
     } catch (err) {
         console.error(err);

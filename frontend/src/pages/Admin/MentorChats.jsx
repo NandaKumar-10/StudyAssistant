@@ -4,6 +4,7 @@ import {
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { io } from 'socket.io-client';
+import { DatePicker, TimePicker } from '@/components/shared/SchedulePickers';
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 const API = import.meta.env.VITE_API_URL;
@@ -450,23 +451,17 @@ const MentorChats = () => {
                                 <div className="grid grid-cols-2 gap-4">
                                     <div>
                                         <label className="block text-sm font-medium text-gray-700 mb-1">Date</label>
-                                        <input
-                                            type="date"
-                                            required
+                                        <DatePicker
                                             value={schedDate}
-                                            onChange={(e) => setSchedDate(e.target.value)}
-                                            min={new Date().toISOString().split('T')[0]}
-                                            className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-purple-400 outline-none"
+                                            onChange={setSchedDate}
+                                            minDate={new Date().toISOString().split('T')[0]}
                                         />
                                     </div>
                                     <div>
                                         <label className="block text-sm font-medium text-gray-700 mb-1">Time</label>
-                                        <input
-                                            type="time"
-                                            required
+                                        <TimePicker
                                             value={schedTime}
-                                            onChange={(e) => setSchedTime(e.target.value)}
-                                            className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-purple-400 outline-none"
+                                            onChange={setSchedTime}
                                         />
                                     </div>
                                 </div>
