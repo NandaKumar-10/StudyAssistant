@@ -2,7 +2,8 @@ import React, { useState, useEffect } from 'react';
 import {
     Clock, CheckCircle, XCircle, AlertCircle,
     Brain, Code, Globe, Database, ArrowRight,
-    RotateCcw, Lightbulb, Target, KeyRound, Loader2
+    RotateCcw, Lightbulb, Target, KeyRound, Loader2,
+    GitBranch, Server, Wifi, Terminal
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -13,6 +14,10 @@ const topics = [
     { id: 'javascript', title: 'JavaScript', description: 'Core concepts including ES6+, closures, and async programming.', icon: Brain, color: 'text-yellow-500', bgColor: 'bg-yellow-50' },
     { id: 'css', title: 'CSS & Design', description: 'Flexbox, Grid, animations, and responsive design principles.', icon: Globe, color: 'text-pink-500', bgColor: 'bg-pink-50' },
     { id: 'backend', title: 'Backend (Node.js)', description: 'Server-side logic, APIs, databases, and authentication.', icon: Database, color: 'text-green-500', bgColor: 'bg-green-50' },
+    { id: 'dsa', title: 'Data Structures & Algorithms', description: 'Arrays, trees, graphs, sorting, searching, and Big-O complexity analysis.', icon: GitBranch, color: 'text-orange-500', bgColor: 'bg-orange-50' },
+    { id: 'python', title: 'Python', description: 'Syntax, OOP, generators, decorators, concurrency, and Python best practices.', icon: Terminal, color: 'text-teal-500', bgColor: 'bg-teal-50' },
+    { id: 'os', title: 'Operating Systems', description: 'Processes, threads, scheduling, memory management, and synchronisation.', icon: Server, color: 'text-red-500', bgColor: 'bg-red-50' },
+    { id: 'networks', title: 'Computer Networks', description: 'OSI model, TCP/IP, DNS, HTTP/HTTPS, routing, and web performance.', icon: Wifi, color: 'text-sky-500', bgColor: 'bg-sky-50' },
 ];
 
 const SKILL_LABELS = {

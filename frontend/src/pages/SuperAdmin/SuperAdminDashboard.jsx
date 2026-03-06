@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import {
     Users, Brain, TrendingUp, Inbox, GraduationCap,
-    UserCheck, Loader2, ChevronDown, ChevronUp, Shield
+    UserCheck, Loader2, ChevronDown, ChevronUp, Shield, Video
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -71,16 +71,17 @@ const SuperAdminDashboard = () => {
                 <h1 className="text-3xl font-bold text-gray-900 flex items-center gap-3">
                     <Shield size={26} className="text-rose-500" /> Platform Analytics
                 </h1>
-                <p className="text-gray-500 mt-1">Overview of all users, quiz activity, and pending actions.</p>
+                <p className="text-gray-500 mt-1">Overview of all users, quiz activity, meetings, and pending actions.</p>
             </div>
 
             {/* Stat Cards */}
-            <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4">
+            <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-7 gap-4">
                 <StatCard icon={Users} label="Total Users" value={summary.totalUsers} color="bg-gray-700" />
                 <StatCard icon={GraduationCap} label="Students" value={summary.totalStudents} color="bg-blue-500" />
                 <StatCard icon={UserCheck} label="Mentors" value={summary.totalMentors} color="bg-indigo-500" />
                 <StatCard icon={Brain} label="Quizzes Taken" value={summary.totalQuizzes} color="bg-purple-500" />
                 <StatCard icon={TrendingUp} label="Platform Avg" value={`${summary.platformAvgPct}%`} color="bg-green-500" />
+                <StatCard icon={Video} label="Total Meetings" value={summary.platformTotalMeetings} color="bg-teal-500" />
                 <StatCard icon={Inbox} label="Pending Req." value={summary.pendingRequests} color="bg-rose-500" />
             </div>
 
@@ -127,9 +128,12 @@ const SuperAdminDashboard = () => {
                                         </th>
                                     </>
                                 )}
+                                <th onClick={() => toggleSort('totalMeetings')} className="px-6 py-3 text-xs font-bold text-gray-500 uppercase tracking-wider cursor-pointer hover:text-gray-800 select-none">
+                                    <span className="flex items-center gap-1">Total Meetings <SortIcon field="totalMeetings" /></span>
+                                </th>
                                 {(filter === 'all' || filter === 'mentor') && (
                                     <th onClick={() => toggleSort('meetingsThisMonth')} className="px-6 py-3 text-xs font-bold text-gray-500 uppercase tracking-wider cursor-pointer hover:text-gray-800 select-none">
-                                        <span className="flex items-center gap-1">Meetings (This Month) <SortIcon field="meetingsThisMonth" /></span>
+                                        <span className="flex items-center gap-1">Meetings (Month) <SortIcon field="meetingsThisMonth" /></span>
                                     </th>
                                 )}
                                 <th onClick={() => toggleSort('joinedAt')} className="px-6 py-3 text-xs font-bold text-gray-500 uppercase tracking-wider cursor-pointer hover:text-gray-800 select-none">
@@ -139,7 +143,7 @@ const SuperAdminDashboard = () => {
                         </thead>
                         <tbody className="divide-y divide-gray-50">
                             {filtered.length === 0 ? (
-                                <tr><td colSpan={7} className="px-6 py-10 text-center text-gray-400">No users found.</td></tr>
+                                <tr><td colSpan={8} className="px-6 py-10 text-center text-gray-400">No users found.</td></tr>
                             ) : filtered.map(user => (
                                 <tr key={user.id} className="hover:bg-gray-50 transition-colors">
                                     <td className="px-6 py-3 font-semibold text-gray-800">{user.name}</td>
@@ -160,8 +164,9 @@ const SuperAdminDashboard = () => {
                                             <td className="px-6 py-3 font-semibold text-purple-700">{user.role === 'student' ? user.totalScore : '-'}</td>
                                         </>
                                     )}
+                                    <td className="px-6 py-3 font-semibold text-teal-700">{user.totalMeetings ?? 0}</td>
                                     {(filter === 'all' || filter === 'mentor') && (
-                                        <td className="px-6 py-3 font-semibold text-indigo-700">{user.role === 'mentor' ? user.meetingsThisMonth : '-'}</td>
+                                        <td className="px-6 py-3 font-semibold text-indigo-700">{user.meetingsThisMonth}</td>
                                     )}
                                     <td className="px-6 py-3 text-gray-400 text-xs">
                                         {new Date(user.joinedAt).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' })}

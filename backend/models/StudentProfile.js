@@ -12,6 +12,7 @@ const studentProfileSchema = new mongoose.Schema(
         portfolio: { type: String, default: "" },
         topicsToTeach: { type: [String], default: [] },
         topicsToLearn: { type: [String], default: [] },
+        totalMeetings: { type: Number, default: 0 },
         bio: { type: String, default: "" },
     },
     { timestamps: true }

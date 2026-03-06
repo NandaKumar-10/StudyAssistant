@@ -6,6 +6,8 @@ const QuizSession = require("../models/QuizSession");
 const ScheduledMeeting = require("../models/ScheduledMeeting");
 const Resource = require("../models/Resource");
 const ResourceRequest = require("../models/ResourceRequest");
+const MentorProfile = require("../models/MentorProfile");
+const StudentProfile = require("../models/StudentProfile");
 
 // Guard: admin only
 const adminOnly = (req, res, next) => {
@@ -41,24 +43,41 @@ router.get("/analytics", protect, adminOnly, async (req, res) => {
             quizScoreByUser[uid] = (quizScoreByUser[uid] || 0) + (s.score || 0);
         }
 
-        // Mentor meetings this month
+        // Mentor meetings this month (for "recent activity")
         const startOfMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
         const recentMeetings = await ScheduledMeeting.find({
             status: { $in: ["completed", "upcoming"] },
             createdAt: { $gte: startOfMonth }
         }).lean();
 
-        const meetingsByUser = {};
+        const meetingsThisMonthByUser = {};
         for (const m of recentMeetings) {
             if (m.owner) {
                 const oid = m.owner.toString();
-                meetingsByUser[oid] = (meetingsByUser[oid] || 0) + 1;
+                meetingsThisMonthByUser[oid] = (meetingsThisMonthByUser[oid] || 0) + 1;
             }
             if (m.participant) {
                 const pid = m.participant.toString();
-                meetingsByUser[pid] = (meetingsByUser[pid] || 0) + 1;
+                meetingsThisMonthByUser[pid] = (meetingsThisMonthByUser[pid] || 0) + 1;
             }
         }
+
+        // Total meetings from profile documents
+        const [mentorProfiles, studentProfiles] = await Promise.all([
+            MentorProfile.find().select("userId totalMeetings").lean(),
+            StudentProfile.find().select("userId totalMeetings").lean(),
+        ]);
+
+        const totalMeetingsByUser = {};
+        for (const p of [...mentorProfiles, ...studentProfiles]) {
+            totalMeetingsByUser[p.userId.toString()] = p.totalMeetings || 0;
+        }
+
+        // Platform-wide total meetings
+        const platformTotalMeetings = [...mentorProfiles, ...studentProfiles]
+            .reduce((sum, p) => sum + (p.totalMeetings || 0), 0);
+
+        const pendingRequests = await ResourceRequest.countDocuments({ status: "pending" });
 
         const usersWithStats = users.map(u => ({
             id: u._id.toString(),
@@ -68,11 +87,9 @@ router.get("/analytics", protect, adminOnly, async (req, res) => {
             joinedAt: u.createdAt,
             quizCount: quizCountByUser[u._id.toString()] || 0,
             totalScore: quizScoreByUser[u._id.toString()] || 0,
-            meetingsThisMonth: meetingsByUser[u._id.toString()] || 0,
+            meetingsThisMonth: meetingsThisMonthByUser[u._id.toString()] || 0,
+            totalMeetings: totalMeetingsByUser[u._id.toString()] || 0,
         }));
-
-        const ResourceRequest = require("../models/ResourceRequest");
-        const pendingRequests = await ResourceRequest.countDocuments({ status: "pending" });
 
         res.json({
             summary: {
@@ -82,6 +99,7 @@ router.get("/analytics", protect, adminOnly, async (req, res) => {
                 totalQuizzes,
                 platformAvgPct,
                 pendingRequests,
+                platformTotalMeetings,
             },
             users: usersWithStats,
         });
@@ -141,7 +159,19 @@ router.post("/requests", protect, async (req, res) => {
     }
 });
 
-// ─── 6. GET /api/admin/requests ─────────────────────────────────────────────
+// ─── 6. GET /api/admin/requests/my (student fetches their own requests) ──────
+router.get("/requests/my", protect, async (req, res) => {
+    try {
+        const requests = await ResourceRequest.find({ userId: req.user.id })
+            .sort({ createdAt: -1 })
+            .lean();
+        res.json(requests);
+    } catch (err) {
+        res.status(500).json({ message: "Server error." });
+    }
+});
+
+// ─── 7. GET /api/admin/requests (admin views all) ───────────────────────────
 router.get("/requests", protect, adminOnly, async (req, res) => {
     try {
         const requests = await ResourceRequest.find()
@@ -154,7 +184,7 @@ router.get("/requests", protect, adminOnly, async (req, res) => {
     }
 });
 
-// ─── 7. PUT /api/admin/requests/:id ─────────────────────────────────────────
+// ─── 8. PUT /api/admin/requests/:id (admin approves/rejects) ─────────────────
 router.put("/requests/:id", protect, adminOnly, async (req, res) => {
     try {
         const { status, adminNote } = req.body;

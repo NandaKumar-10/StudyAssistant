@@ -154,7 +154,7 @@ const Connect = () => {
                 // Map and filter out the logged-in user
                 const currentId = currentUser?.id || currentUser?._id;
                 const mapped = usersData
-                    .filter(u => u.id !== currentId && u.id?.toString() !== currentId?.toString())
+                    .filter(u => u.role !== 'admin' && u.id !== currentId && u.id?.toString() !== currentId?.toString())
                     .map(u => ({
                         id: u.id,
                         name: u.name,

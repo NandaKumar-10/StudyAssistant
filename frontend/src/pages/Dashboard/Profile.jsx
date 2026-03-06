@@ -123,28 +123,7 @@ const Profile = () => {
                         </div>
                     )}
 
-                    {(user.linkedIn || user.github || user.portfolio) && (
-                        <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
-                            <h3 className="text-lg font-semibold text-gray-800 mb-4">Social &amp; Portfolio</h3>
-                            <div className="space-y-3">
-                                {user.linkedIn && (
-                                    <a href={user.linkedIn} target="_blank" rel="noreferrer" className="flex items-center text-blue-600 hover:underline">
-                                        <Linkedin size={20} className="mr-3" /> LinkedIn Profile
-                                    </a>
-                                )}
-                                {user.github && (
-                                    <a href={user.github} target="_blank" rel="noreferrer" className="flex items-center text-gray-800 hover:underline">
-                                        <Github size={20} className="mr-3" /> GitHub Profile
-                                    </a>
-                                )}
-                                {user.portfolio && (
-                                    <a href={user.portfolio} target="_blank" rel="noreferrer" className="flex items-center text-purple-600 hover:underline">
-                                        <Globe size={20} className="mr-3" /> Portfolio Website
-                                    </a>
-                                )}
-                            </div>
-                        </div>
-                    )}
+
                 </div>
 
                 {/* Right Column — compact chip lists */}
@@ -167,6 +146,29 @@ const Profile = () => {
                                 {user.languages.map((lang, i) => (
                                     <span key={i} className="px-3 py-1 bg-green-50 text-green-700 rounded-full text-sm font-medium">{lang}</span>
                                 ))}
+                            </div>
+                        </div>
+                    )}
+
+                    {(user.linkedIn || user.github || user.portfolio) && (
+                        <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
+                            <h3 className="text-lg font-semibold text-gray-800 mb-4">Social &amp; Portfolio</h3>
+                            <div className="space-y-3">
+                                {user.linkedIn && (
+                                    <a href={user.linkedIn} target="_blank" rel="noreferrer" className="flex items-center text-blue-600 hover:underline">
+                                        <Linkedin size={20} className="mr-3" /> LinkedIn Profile
+                                    </a>
+                                )}
+                                {user.github && (
+                                    <a href={user.github} target="_blank" rel="noreferrer" className="flex items-center text-gray-800 hover:underline">
+                                        <Github size={20} className="mr-3" /> GitHub Profile
+                                    </a>
+                                )}
+                                {user.portfolio && (
+                                    <a href={user.portfolio} target="_blank" rel="noreferrer" className="flex items-center text-purple-600 hover:underline">
+                                        <Globe size={20} className="mr-3" /> Portfolio Website
+                                    </a>
+                                )}
                             </div>
                         </div>
                     )}

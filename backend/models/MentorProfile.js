@@ -14,6 +14,7 @@ const mentorProfileSchema = new mongoose.Schema(
         topicsToTeach: { type: [String], default: [] },
         bio: { type: String, default: "" },
         idCardUrl: { type: String, default: "" },
+        totalMeetings: { type: Number, default: 0 },
     },
     { timestamps: true }
 );

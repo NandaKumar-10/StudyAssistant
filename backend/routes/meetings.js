@@ -6,6 +6,8 @@ const Meeting = require("../models/Meeting");
 const Message = require("../models/message");
 const ScheduledMeeting = require("../models/ScheduledMeeting");
 const User = require("../models/User");
+const MentorProfile = require("../models/MentorProfile");
+const StudentProfile = require("../models/StudentProfile");
 
 // ─── POST /api/meetings/create ─────────────────────────────────────────────────
 // Creates a new unique meeting room; only authenticated users can do this
@@ -103,7 +105,63 @@ router.put("/scheduled/:id/cancel", protect, async (req, res) => {
     }
 });
 
+// ─── PUT /api/meetings/scheduled/:id/complete ────────────────────────────────
+// Marks a meeting as completed and increments totalMeetings on both users' profiles
+router.put("/scheduled/:id/complete", protect, async (req, res) => {
+    try {
+        const meeting = await ScheduledMeeting.findById(req.params.id);
+
+        if (!meeting) {
+            return res.status(404).json({ message: "Meeting not found" });
+        }
+
+        if (meeting.owner.toString() !== req.user.id && meeting.participant.toString() !== req.user.id) {
+            return res.status(401).json({ message: "Not authorized to complete this meeting" });
+        }
+
+        if (meeting.status === "completed") {
+            return res.status(400).json({ message: "Meeting already completed" });
+        }
+
+        meeting.status = "completed";
+        await meeting.save();
+
+        // Increment totalMeetings for both owner and participant
+        const [ownerUser, participantUser] = await Promise.all([
+            User.findById(meeting.owner).select("role"),
+            User.findById(meeting.participant).select("role"),
+        ]);
+
+        const incrementProfile = async (userId, role) => {
+            if (role === "mentor") {
+                await MentorProfile.findOneAndUpdate(
+                    { userId },
+                    { $inc: { totalMeetings: 1 } },
+                    { upsert: true, new: true, setDefaultsOnInsert: true }
+                );
+            } else if (role === "student") {
+                await StudentProfile.findOneAndUpdate(
+                    { userId },
+                    { $inc: { totalMeetings: 1 } },
+                    { upsert: true, new: true, setDefaultsOnInsert: true }
+                );
+            }
+        };
+
+        await Promise.all([
+            incrementProfile(meeting.owner, ownerUser?.role),
+            incrementProfile(meeting.participant, participantUser?.role),
+        ]);
+
+        res.json({ meeting, message: "Meeting marked as completed" });
+    } catch (err) {
+        console.error("Complete meeting error:", err);
+        res.status(500).json({ message: "Failed to complete meeting" });
+    }
+});
+
 // ─── GET /api/meetings ──────────────────────────────────────────────────────────
+
 // Returns all meetings the logged-in user is owner or participant of
 router.get("/", protect, async (req, res) => {
     try {

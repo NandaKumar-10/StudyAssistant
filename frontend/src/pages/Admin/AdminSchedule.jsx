@@ -1,6 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Calendar, Clock, User, Video, ChevronRight, UserCircle, X, XCircle, CheckCircle2, AlertCircle } from 'lucide-react';
+import {
+    Calendar, Clock, Video, ChevronRight, X, XCircle, CheckCircle2,
+    AlertCircle, ChevronDown, Loader2
+} from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 const API = import.meta.env.VITE_API_URL;
@@ -15,6 +18,7 @@ const AdminSchedule = () => {
     const [showCancelModal, setShowCancelModal] = useState(false);
     const [cancelReason, setCancelReason] = useState('');
     const [selectedMeetingId, setSelectedMeetingId] = useState(null);
+    const [completing, setCompleting] = useState(null); // meetingId being completed
     const [joinedMeetings, setJoinedMeetings] = useState(() => {
         const saved = localStorage.getItem('joined_meetings');
         return saved ? JSON.parse(saved) : {};
@@ -45,7 +49,7 @@ const AdminSchedule = () => {
         const newJoined = { ...joinedMeetings, [meetingId]: true };
         setJoinedMeetings(newJoined);
         localStorage.setItem('joined_meetings', JSON.stringify(newJoined));
-        navigate(`/meeting/${meetingId}`); // Navigate to existing meeting room
+        navigate(`/meeting/${meetingId}`);
     };
 
     const parseMeetingTime = (dateStr, timeStr) => {
@@ -63,46 +67,76 @@ const AdminSchedule = () => {
         } catch (e) { return null; }
     };
 
-    const canJoinMeeting = (dateStr, timeStr) => {
-        const mt = parseMeetingTime(dateStr, timeStr);
-        if (!mt) return true;
-        const now = new Date();
-        return now >= mt - 300000 && now <= mt.getTime() + 3600000;
-    };
-
-    // Returns 'upcoming' | 'joinable' | 'finished' | 'missed' | 'cancelled' | 'completed'
+    // Returns 'upcoming' | 'joinable' | 'can_complete' | 'finished' | 'missed' | 'cancelled' | 'completed'
     const getMeetingState = (session) => {
         if (session.status === 'cancelled') return 'cancelled';
         if (session.status === 'completed') return 'completed';
         const mt = parseMeetingTime(session.date, session.time);
         if (!mt) return session.status;
         const now = new Date();
-        const endWindow = mt.getTime() + 3600000;
-        const joinWindow = mt.getTime() - 300000;
+        const joinWindow = mt.getTime() - 300000;          // 5 min before
+        const completeWindow = mt.getTime() + 15 * 60000; // 15 min after start
+        const endOfDay = new Date(mt);
+        endOfDay.setHours(23, 59, 59, 999);
+
         if (now < joinWindow) return 'upcoming';
-        if (now <= endWindow) return 'joinable';
-        return joinedMeetings[session.meetingId] ? 'finished' : 'missed';
+        if (now < completeWindow) return 'joinable';     // in meeting, can join but not yet mark complete
+        if (now <= endOfDay.getTime()) return 'can_complete'; // 15+ min after start, same day
+        // Day has passed
+        return 'missed';
     };
+
+    const handleMarkComplete = async (sessionId) => {
+        setCompleting(sessionId);
+        try {
+            const res = await fetch(`${API}/api/meetings/scheduled/${sessionId}/complete`, {
+                method: 'PUT',
+                headers: { Authorization: `Bearer ${token}` },
+            });
+            if (res.ok) {
+                fetchSchedule();
+            }
+        } catch (err) {
+            console.error('Failed to complete meeting:', err);
+        } finally {
+            setCompleting(null);
+        }
+    };
+
+    // Auto-mark as missed: update DB status for sessions whose day has passed and are still 'upcoming'
+    useEffect(() => {
+        const missedSessions = schedule.filter(s => {
+            if (s.status !== 'upcoming') return false;
+            const state = getMeetingState(s);
+            return state === 'missed';
+        });
+        missedSessions.forEach(async (s) => {
+            try {
+                await fetch(`${API}/api/meetings/scheduled/${s._id}/cancel`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+                    body: JSON.stringify({ reason: 'Automatically marked as missed — day passed without completion.' })
+                });
+            } catch (e) { /* silent */ }
+        });
+        if (missedSessions.length > 0) fetchSchedule();
+    }, [schedule]);
 
     const handleCancel = async (e) => {
         e.preventDefault();
         if (!selectedMeetingId) return;
-
         setCancelling(true);
         try {
             const res = await fetch(`${API}/api/meetings/scheduled/${selectedMeetingId}/cancel`, {
                 method: 'PUT',
-                headers: {
-                    'Content-Type': 'application/json',
-                    Authorization: `Bearer ${token}`,
-                },
+                headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
                 body: JSON.stringify({ reason: cancelReason })
             });
             if (res.ok) {
                 setShowCancelModal(false);
                 setCancelReason('');
                 setSelectedMeetingId(null);
-                fetchSchedule(); // Refresh the list
+                fetchSchedule();
             }
         } catch (error) {
             console.error('Failed to cancel meeting:', error);
@@ -115,9 +149,10 @@ const AdminSchedule = () => {
         const map = {
             upcoming: { label: 'Upcoming', cls: 'bg-green-100 text-green-800 border-green-200', icon: null },
             joinable: { label: 'Live Now', cls: 'bg-purple-100 text-purple-800 border-purple-200', icon: null },
+            can_complete: { label: 'In Progress', cls: 'bg-blue-100 text-blue-800 border-blue-200', icon: null },
             finished: { label: 'Finished', cls: 'bg-blue-100 text-blue-800 border-blue-200', icon: <CheckCircle2 size={12} className="mr-1" /> },
             missed: { label: 'Missed', cls: 'bg-orange-100 text-orange-800 border-orange-200', icon: <AlertCircle size={12} className="mr-1" /> },
-            completed: { label: 'Completed', cls: 'bg-gray-100 text-gray-800 border-gray-200', icon: null },
+            completed: { label: 'Completed', cls: 'bg-gray-100 text-gray-800 border-gray-200', icon: <CheckCircle2 size={12} className="mr-1" /> },
             cancelled: { label: 'Cancelled', cls: 'bg-red-100 text-red-800 border-red-200', icon: null },
         };
         return map[state] || map.upcoming;
@@ -202,44 +237,69 @@ const AdminSchedule = () => {
                                         )}
                                         {state === 'missed' && (
                                             <div className="text-sm text-orange-500 mt-2 bg-orange-50 p-2 rounded-lg border border-orange-100">
-                                                <span className="font-semibold">Note:</span> This session was not attended.
+                                                <span className="font-semibold">Note:</span> This session passed without being marked as completed.
                                             </div>
                                         )}
                                     </div>
 
                                     {/* Actions */}
-                                    {(state === 'upcoming' || state === 'joinable') && (
-                                        <div className="flex items-center shrink-0 gap-3">
-                                            {state === 'upcoming' && (
-                                                <button
-                                                    onClick={() => {
-                                                        setSelectedMeetingId(session._id);
-                                                        setShowCancelModal(true);
-                                                    }}
-                                                    className="flex items-center justify-center w-full lg:w-auto px-4 py-2 bg-white border border-red-200 hover:bg-red-50 text-red-600 font-medium rounded-lg transition-colors text-sm shadow-sm"
-                                                >
-                                                    <XCircle size={16} className="mr-2" /> Cancel
-                                                </button>
-                                            )}
+                                    <div className="flex items-center shrink-0 gap-3 flex-wrap">
+                                        {/* Cancel button */}
+                                        {state === 'upcoming' && (
+                                            <button
+                                                onClick={() => { setSelectedMeetingId(session._id); setShowCancelModal(true); }}
+                                                className="flex items-center gap-1.5 px-4 py-2 bg-white border border-red-200 hover:bg-red-50 text-red-600 font-medium rounded-lg transition-colors text-sm shadow-sm"
+                                            >
+                                                <XCircle size={16} /> Cancel
+                                            </button>
+                                        )}
+
+                                        {/* Join button */}
+                                        {(state === 'upcoming' || state === 'joinable') && (
                                             <button
                                                 onClick={() => state === 'joinable' && handleJoinMeeting(session.meetingId)}
                                                 disabled={state !== 'joinable'}
-                                                className={`flex items-center justify-center w-full lg:w-auto px-5 py-2.5 font-medium rounded-lg transition-colors shadow-sm group ${state !== 'joinable'
-                                                        ? 'bg-gray-100 text-gray-400 cursor-not-allowed border border-gray-200'
-                                                        : joinedMeetings[session.meetingId]
-                                                            ? 'bg-green-600 hover:bg-green-700 text-white'
-                                                            : 'bg-purple-600 hover:bg-purple-700 text-white'
+                                                className={`flex items-center gap-2 px-5 py-2.5 font-medium rounded-lg transition-colors shadow-sm group ${state !== 'joinable'
+                                                    ? 'bg-gray-100 text-gray-400 cursor-not-allowed border border-gray-200'
+                                                    : joinedMeetings[session.meetingId]
+                                                        ? 'bg-green-600 hover:bg-green-700 text-white'
+                                                        : 'bg-purple-600 hover:bg-purple-700 text-white'
                                                     }`}
                                             >
-                                                <Video size={18} className="mr-2" />
+                                                <Video size={18} />
                                                 {state !== 'joinable' ? 'Starts Soon' : joinedMeetings[session.meetingId] ? 'Rejoin Meeting' : 'Join Meeting'}
-                                                {state === 'joinable' && <ChevronRight size={18} className="ml-1 opacity-0 -ml-4 group-hover:opacity-100 group-hover:ml-1 transition-all" />}
+                                                {state === 'joinable' && <ChevronRight size={18} className="opacity-0 -ml-4 group-hover:opacity-100 group-hover:ml-0 transition-all" />}
                                             </button>
-                                        </div>
-                                    )}
+                                        )}
+
+                                        {/* Mark as Finished dropdown — enabled 15 min after start, same day */}
+                                        {state === 'can_complete' && (
+                                            <div className="flex flex-col gap-2">
+                                                {joinedMeetings[session.meetingId] && (
+                                                    <button
+                                                        onClick={() => handleJoinMeeting(session.meetingId)}
+                                                        className="flex items-center gap-2 px-4 py-2 bg-green-600 hover:bg-green-700 text-white font-medium rounded-lg text-sm transition-colors"
+                                                    >
+                                                        <Video size={15} /> Rejoin
+                                                    </button>
+                                                )}
+                                                <button
+                                                    onClick={() => handleMarkComplete(session._id)}
+                                                    disabled={!!completing}
+                                                    className="flex items-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-lg text-sm transition-colors disabled:opacity-50"
+                                                >
+                                                    {completing === session._id
+                                                        ? <Loader2 size={15} className="animate-spin" />
+                                                        : <CheckCircle2 size={15} />}
+                                                    Mark as Finished
+                                                    <ChevronDown size={13} />
+                                                </button>
+                                            </div>
+                                        )}
+                                    </div>
                                 </div>
                             </div>
-                        )
+                        );
                     })}
 
                     {schedule.length === 0 && (
@@ -254,7 +314,7 @@ const AdminSchedule = () => {
 
             {/* Cancel Meeting Modal */}
             {showCancelModal && (
-                <div className="absolute inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm rounded-xl">
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm">
                     <div className="bg-white rounded-2xl shadow-xl w-full max-w-md p-6">
                         <div className="flex justify-between items-center mb-5">
                             <h2 className="text-xl font-bold flex items-center text-gray-800">

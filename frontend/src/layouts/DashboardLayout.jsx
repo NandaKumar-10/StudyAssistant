@@ -1,6 +1,7 @@
 import React from 'react';
 import { Outlet } from 'react-router-dom';
 import Sidebar from '@/components/Dashboard/Sidebar';
+import ChatBot from '@/components/shared/ChatBot';
 
 const DashboardLayout = () => {
     return (
@@ -11,6 +12,7 @@ const DashboardLayout = () => {
                     <Outlet />
                 </main>
             </div>
+            <ChatBot />
         </div>
     );
 };

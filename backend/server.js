@@ -12,6 +12,7 @@ const contactRoutes = require("./routes/contact");
 const quizRoutes = require("./routes/quiz");
 const mentorQuizRoutes = require("./routes/mentorQuiz");
 const adminRoutes = require("./routes/admin");
+const chatbotRoutes = require("./routes/chatbot");
 const { initializeSocket } = require("./socket");
 const initializePersonalSocket = require("./personalsockets");
 
@@ -33,6 +34,7 @@ app.use("/api/contact", contactRoutes);
 app.use("/api/quiz", quizRoutes);
 app.use("/api/mentor-quiz", mentorQuizRoutes);
 app.use("/api/admin", adminRoutes);
+app.use("/api/chatbot", chatbotRoutes);
 
 app.get("/", (req, res) => {
     res.send("Backend is running 🚀");

@@ -421,7 +421,7 @@ const Chats = () => {
             {/* Schedule Meeting Modal */}
             {showScheduleModal && (
                 <div className="absolute inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm rounded-xl">
-                    <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden">
+                    <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md">
 
                         {/* Modal gradient header */}
                         <div className="bg-gradient-to-r from-purple-600 to-indigo-600 px-6 py-5 flex items-center justify-between">
@@ -458,8 +458,8 @@ const Chats = () => {
                                     />
                                 </div>
 
-                                {/* Date & Time side by side */}
-                                <div className="grid grid-cols-2 gap-4">
+                                {/* Date & Time stacked */}
+                                <div className="space-y-4">
 
                                     {/* Date */}
                                     <div>

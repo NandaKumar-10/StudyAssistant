@@ -13,6 +13,10 @@ const TOPIC_LABELS = {
     javascript: "JavaScript (ES6+, closures, async/await, prototypes, event loop, runtime)",
     css: "CSS & Web Design (flexbox, grid, specificity, animations, responsive design)",
     backend: "Backend & Node.js (REST APIs, Express, MongoDB, authentication, scalability)",
+    dsa: "Data Structures & Algorithms (arrays, linked lists, trees, graphs, sorting, searching, dynamic programming, complexity analysis)",
+    python: "Python (syntax, OOP, generators, decorators, standard library, concurrency, packaging, best practices)",
+    os: "Operating Systems (processes, threads, scheduling, memory management, deadlocks, file systems, synchronisation)",
+    networks: "Computer Networks (OSI model, TCP/IP, HTTP/HTTPS, DNS, routing, subnetting, security, web performance)",
 };
 
 const SKILLS = [
@@ -27,7 +31,7 @@ const SKILLS = [
 /**
  * Generate a batch of quiz questions using Gemini in a single API call.
  *
- * @param {string} topicId  - "react" | "javascript" | "css" | "backend"
+ * @param {string} topicId  - "react" | "javascript" | "css" | "backend" | "dsa" | "python" | "os" | "networks"
  * @param {number} count    - Number of questions to generate (default 12)
  * @returns {Promise<Array<{ questionText, options, correctAnswer, skill, explanation }> | null>}
  */

@@ -19,8 +19,21 @@ import {
     FileText,
     Loader2,
     CheckCircle2,
+    XCircle,
+    AlertCircle,
+    ChevronDown,
+    ChevronUp,
+    MessageSquare,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
+
+const API = import.meta.env.VITE_API_URL;
+
+const REQUEST_STATUS = {
+    pending: { label: 'Pending', color: 'bg-amber-100 text-amber-700', icon: AlertCircle },
+    approved: { label: 'Approved', color: 'bg-green-100 text-green-700', icon: CheckCircle2 },
+    rejected: { label: 'Rejected', color: 'bg-red-100 text-red-700', icon: XCircle },
+};
 
 // ─── Data ───────────────────────────────────────────────────────────────────────
 
@@ -362,6 +375,22 @@ const FreeLearning = () => {
     const [requestForm, setRequestForm] = useState({ title: '', description: '', category: 'Other' });
     const [requestStatus, setRequestStatus] = useState({ loading: false, error: '', success: false });
 
+    // My Requests state
+    const [myRequests, setMyRequests] = useState([]);
+    const [myRequestsOpen, setMyRequestsOpen] = useState(false);
+
+    const fetchMyRequests = async () => {
+        try {
+            const token = localStorage.getItem('token');
+            const res = await fetch(`${API}/api/admin/requests/my`, {
+                headers: { Authorization: `Bearer ${token}` },
+            });
+            if (res.ok) setMyRequests(await res.json());
+        } catch (e) { console.error('Failed to load my requests', e); }
+    };
+
+    useEffect(() => { fetchMyRequests(); }, []);
+
     const handleRequestSubmit = async (e) => {
         e.preventDefault();
         setRequestStatus({ loading: true, error: '', success: false });
@@ -374,6 +403,7 @@ const FreeLearning = () => {
             });
             if (res.ok) {
                 setRequestStatus({ loading: false, error: '', success: true });
+                fetchMyRequests(); // refresh the student's request list
                 setTimeout(() => {
                     setShowRequestModal(false);
                     setRequestStatus({ loading: false, error: '', success: false });
@@ -691,6 +721,57 @@ const FreeLearning = () => {
                             )}
                         </div>
                     </div>
+                </div>
+            )}
+            {/* ── My Requests Section ──────────────────────────────────── */}
+            {myRequests.length > 0 && (
+                <div className="border border-gray-200 rounded-2xl overflow-hidden">
+                    <button
+                        onClick={() => setMyRequestsOpen(p => !p)}
+                        className="w-full flex items-center justify-between px-6 py-4 bg-white hover:bg-gray-50 transition-colors"
+                    >
+                        <h4 className="text-base font-bold text-gray-800 flex items-center gap-2">
+                            <MessageCircle size={18} className="text-purple-500" />
+                            My Resource Requests
+                            <span className="bg-purple-100 text-purple-700 text-xs font-bold px-2 py-0.5 rounded-full">{myRequests.length}</span>
+                        </h4>
+                        {myRequestsOpen ? <ChevronUp size={18} className="text-gray-400" /> : <ChevronDown size={18} className="text-gray-400" />}
+                    </button>
+
+                    {myRequestsOpen && (
+                        <div className="divide-y divide-gray-100">
+                            {myRequests.map(rr => {
+                                const sm = REQUEST_STATUS[rr.status] || REQUEST_STATUS.pending;
+                                const StatusIcon = sm.icon;
+                                return (
+                                    <div key={rr._id} className="px-6 py-4 bg-white space-y-1.5">
+                                        <div className="flex items-start justify-between gap-3">
+                                            <div className="flex-1 min-w-0">
+                                                <p className="font-semibold text-gray-900 text-sm truncate">{rr.title}</p>
+                                                <p className="text-xs text-gray-400 mt-0.5">
+                                                    {new Date(rr.createdAt).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' })}
+                                                </p>
+                                            </div>
+                                            <div className="flex items-center gap-2 shrink-0">
+                                                <span className="text-xs bg-gray-100 text-gray-600 font-bold px-2 py-0.5 rounded-full">{rr.category}</span>
+                                                <span className={cn('flex items-center gap-1 text-xs font-bold px-2.5 py-1 rounded-full', sm.color)}>
+                                                    <StatusIcon size={11} /> {sm.label}
+                                                </span>
+                                            </div>
+                                        </div>
+                                        {rr.adminNote && (
+                                            <div className="flex items-start gap-2 bg-gray-50 border border-gray-100 rounded-lg px-3 py-2">
+                                                <MessageSquare size={13} className="text-gray-400 shrink-0 mt-0.5" />
+                                                <p className="text-xs text-gray-600">
+                                                    <span className="font-semibold text-gray-700">Admin: </span>{rr.adminNote}
+                                                </p>
+                                            </div>
+                                        )}
+                                    </div>
+                                );
+                            })}
+                        </div>
+                    )}
                 </div>
             )}
         </div>
