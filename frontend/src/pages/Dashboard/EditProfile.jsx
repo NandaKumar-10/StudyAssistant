@@ -4,6 +4,43 @@ import SkillSelector from '../../components/SkillSelector/SillSelector';
 import LanguageSelector from '../../components/LanguageSelector/LanguageSelector';
 import { Save, X } from 'lucide-react';
 
+// ── Reusable tag-chip input ──────────────────────────────────────────────────
+const TagInput = ({ label, tags, setTags, placeholder }) => {
+    const [input, setInput] = useState('');
+    const add = (val) => {
+        const trimmed = val.trim();
+        if (trimmed && !tags.includes(trimmed)) setTags([...tags, trimmed]);
+        setInput('');
+    };
+    const handleKeyDown = (e) => {
+        if (e.key === 'Enter' || e.key === ',') { e.preventDefault(); add(input); }
+        if (e.key === 'Backspace' && !input) setTags(tags.slice(0, -1));
+    };
+    const remove = (t) => setTags(tags.filter(x => x !== t));
+    return (
+        <div className="space-y-2">
+            <label className="text-sm font-medium text-gray-700">{label}</label>
+            <div className="flex flex-wrap gap-2 p-2 border border-gray-300 rounded-lg bg-white min-h-[44px] focus-within:ring-2 focus-within:ring-purple-500">
+                {tags.map(t => (
+                    <span key={t} className="inline-flex items-center gap-1 bg-indigo-50 text-indigo-700 rounded-full px-3 py-0.5 text-sm font-medium">
+                        {t}
+                        <button type="button" onClick={() => remove(t)} className="text-indigo-400 hover:text-indigo-700 font-bold leading-none">×</button>
+                    </span>
+                ))}
+                <input
+                    value={input}
+                    onChange={e => setInput(e.target.value)}
+                    onKeyDown={handleKeyDown}
+                    onBlur={() => add(input)}
+                    placeholder={tags.length === 0 ? placeholder : 'Add more…'}
+                    className="flex-grow min-w-[120px] border-none outline-none text-sm bg-transparent"
+                />
+            </div>
+            <p className="text-xs text-gray-400">Press Enter or comma to add a tag</p>
+        </div>
+    );
+};
+
 const API = import.meta.env.VITE_API_URL;
 
 const EditProfile = () => {
@@ -22,9 +59,13 @@ const EditProfile = () => {
         linkedIn: '',
         github: '',
         portfolio: '',
+        role: '',
+        bio: '',
     });
     const [selectedSkills, setSelectedSkills] = useState([]);
     const [selectedLanguages, setSelectedLanguages] = useState([]);
+    const [topicsToTeach, setTopicsToTeach] = useState([]);
+    const [topicsToLearn, setTopicsToLearn] = useState([]);
 
     // Fetch current profile on mount
     useEffect(() => {
@@ -45,9 +86,13 @@ const EditProfile = () => {
                     linkedIn: data.linkedIn || '',
                     github: data.github || '',
                     portfolio: data.portfolio || '',
+                    role: data.role || '',
+                    bio: data.bio || '',
                 });
                 setSelectedSkills(data.skills || []);
                 setSelectedLanguages(data.languages || []);
+                setTopicsToTeach(data.topicsToTeach || []);
+                setTopicsToLearn(data.topicsToLearn || []);
             } catch (err) {
                 setError(err.message);
             } finally {
@@ -79,6 +124,8 @@ const EditProfile = () => {
                     ...formData,
                     skills: selectedSkills,
                     languages: selectedLanguages,
+                    topicsToTeach,
+                    topicsToLearn,
                 }),
             });
             if (!res.ok) throw new Error('Failed to save changes.');
@@ -127,8 +174,16 @@ const EditProfile = () => {
                                 className="w-full p-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent outline-none transition-all" required />
                         </div>
                         <div className="space-y-2">
-                            <label className="text-sm font-medium text-gray-700">Highest Qualification</label>
+                            <label className="text-sm font-medium text-gray-700">Education / Qualification</label>
                             <input type="text" name="education" value={formData.education} onChange={handleChange}
+                                placeholder="e.g. B.Tech in CS (3rd year)"
+                                className="w-full p-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent outline-none transition-all" />
+                        </div>
+                        <div className="space-y-2 md:col-span-2">
+                            <label className="text-sm font-medium text-gray-700">Short Bio <span className="text-gray-400 font-normal">(shows on Connect card)</span></label>
+                            <input type="text" name="bio" value={formData.bio} onChange={handleChange}
+                                placeholder="e.g. 2nd Year · Web Dev Enthusiast"
+                                maxLength={80}
                                 className="w-full p-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent outline-none transition-all" />
                         </div>
                     </div>
@@ -172,6 +227,24 @@ const EditProfile = () => {
                     <div>
                         <LanguageSelector selectedLanguages={selectedLanguages} setSelectedLanguages={setSelectedLanguages} />
                     </div>
+                </div>
+
+                {/* Topics */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <TagInput
+                        label="What do you like to teach?"
+                        tags={topicsToTeach}
+                        setTags={setTopicsToTeach}
+                        placeholder="e.g. Python, Algebra…"
+                    />
+                    {formData.role !== 'mentor' && (
+                        <TagInput
+                            label="What do you want to learn?"
+                            tags={topicsToLearn}
+                            setTags={setTopicsToLearn}
+                            placeholder="e.g. Machine Learning, Calculus…"
+                        />
+                    )}
                 </div>
 
                 {error && <p className="text-red-500 text-sm">{error}</p>}

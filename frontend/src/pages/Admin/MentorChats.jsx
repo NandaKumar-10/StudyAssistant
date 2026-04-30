@@ -1,12 +1,13 @@
 import React, { useState, useEffect, useRef } from 'react';
 import {
-    Search, Send, Ban, CheckCircle2, Lock, MessageCircle
+    Search, Send, Ban, CheckCircle2, Lock, MessageCircle, Calendar, Clock, X
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { io } from 'socket.io-client';
+import { DatePicker, TimePicker } from '@/components/shared/SchedulePickers';
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
-const STORAGE_KEY = 'sa_chat_contacts';
+const API = import.meta.env.VITE_API_URL;
 
 const RoleBadge = ({ role, size = 'sm' }) => (
     <span className={cn(
@@ -39,6 +40,13 @@ const MentorChats = () => {
     const [input, setInput] = useState('');
     const [search, setSearch] = useState('');
 
+    // Schedule Modal State
+    const [showScheduleModal, setShowScheduleModal] = useState(false);
+    const [schedDate, setSchedDate] = useState('');
+    const [schedTime, setSchedTime] = useState('');
+    const [schedTopic, setSchedTopic] = useState('');
+    const [scheduling, setScheduling] = useState(false);
+
     const socketRef = useRef(null);
     const scrollRef = useRef(null);
 
@@ -46,7 +54,7 @@ const MentorChats = () => {
     useEffect(() => {
         if (!token) return;
 
-        socketRef.current = io(`${import.meta.env.VITE_API_URL}/personal`, {
+        socketRef.current = io(`${API}/personal`, {
             auth: { token }
         });
 
@@ -89,28 +97,36 @@ const MentorChats = () => {
     }, [token, currentUser?.id, selectedId]);
 
     // ─── Contact Management ────────────────────────────────────────────────────
-    const mergeStudents = () => {
+    const fetchContacts = async () => {
+        if (!token) return;
         try {
-            const added = JSON.parse(localStorage.getItem(STORAGE_KEY + '_data') || '[]');
-            // Filter only students for the mentor view
-            return added.filter(c => c.role === 'student');
-        } catch {
-            return [];
+            const res = await fetch(`${API}/api/contact/list`, {
+                headers: { Authorization: `Bearer ${token}` },
+            });
+            if (res.ok) {
+                const data = await res.json();
+                // Filter to only show students in MentorChats
+                const studentsOnly = data.filter(c => c.role === 'student');
+
+                setContacts(prev => studentsOnly.map(c => ({
+                    ...c,
+                    blocked: prev.find(p => p.id === c.id)?.blocked ?? c.blocked,
+                })));
+            }
+        } catch (err) {
+            console.error('Failed to fetch mentor contacts:', err);
         }
     };
 
     useEffect(() => {
-        setContacts(mergeStudents());
-        const sync = () => setContacts(mergeStudents());
-        window.addEventListener('storage', sync);
-        window.addEventListener('focus', sync);
-        window.addEventListener('contactsUpdated', sync);
+        fetchContacts();
+        const onUpdate = () => fetchContacts();
+        // Fallback sync using standard events (like if they use a connect page later)
+        window.addEventListener('contactsUpdated', onUpdate);
         return () => {
-            window.removeEventListener('storage', sync);
-            window.removeEventListener('focus', sync);
-            window.removeEventListener('contactsUpdated', sync);
+            window.removeEventListener('contactsUpdated', onUpdate);
         };
-    }, []);
+    }, [token]);
 
     // ─── Join Chat and Fetch History ───
     useEffect(() => {
@@ -147,15 +163,62 @@ const MentorChats = () => {
         setInput('');
     };
 
-    const toggleBlock = () => {
-        const updatedContacts = contacts.map(c =>
-            c.id === selectedId ? { ...c, blocked: !c.blocked } : c
-        );
-        setContacts(updatedContacts);
-        // We only save to storage if we want to persist block state across loads
-        const allData = JSON.parse(localStorage.getItem(STORAGE_KEY + '_data') || '[]');
-        const updatedAll = allData.map(c => c.id === selectedId ? { ...c, blocked: !c.blocked } : c);
-        localStorage.setItem(STORAGE_KEY + '_data', JSON.stringify(updatedAll));
+    const toggleBlock = async () => {
+        if (!selectedId || !token) return;
+        try {
+            const res = await fetch(`${API}/api/contact/block/${selectedId}`, {
+                method: 'PUT',
+                headers: { Authorization: `Bearer ${token}` },
+            });
+            if (res.ok) {
+                const { blocked } = await res.json();
+                setContacts(prev =>
+                    prev.map(c => c.id === selectedId ? { ...c, blocked } : c)
+                );
+            }
+        } catch (err) {
+            console.error('Failed to toggle block:', err);
+        }
+    };
+
+    const handleSchedule = async (e) => {
+        e.preventDefault();
+        if (!schedDate || !schedTime || !selectedId) return;
+
+        setScheduling(true);
+        try {
+            const res = await fetch(`${API}/api/meetings/schedule`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    Authorization: `Bearer ${token}`,
+                },
+                body: JSON.stringify({
+                    participantId: selectedId,
+                    date: schedDate,
+                    time: schedTime,
+                    topic: schedTopic || 'Study Session'
+                })
+            });
+            if (res.ok) {
+                setShowScheduleModal(false);
+                setSchedDate('');
+                setSchedTime('');
+                setSchedTopic('');
+
+                if (socketRef.current) {
+                    socketRef.current.emit('send-private-message', {
+                        senderId: currentUser.id,
+                        receiverId: selectedId,
+                        text: `🗓️ I scheduled a meeting: ${schedTopic || 'Study Session'} on ${schedDate} at ${schedTime}.`
+                    });
+                }
+            }
+        } catch (error) {
+            console.error('Failed to schedule meeting:', error);
+        } finally {
+            setScheduling(false);
+        }
     };
 
     useEffect(() => {
@@ -251,20 +314,35 @@ const MentorChats = () => {
                                     </div>
                                 </div>
 
-                                <button
-                                    onClick={toggleBlock}
-                                    className={cn(
-                                        'flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-lg border transition-colors',
-                                        selectedContact.blocked
-                                            ? 'border-green-300 text-green-700 hover:bg-green-50'
-                                            : 'border-red-200 text-red-600 hover:bg-red-50'
-                                    )}
-                                >
-                                    {selectedContact.blocked
-                                        ? <><CheckCircle2 size={14} /> Unblock</>
-                                        : <><Ban size={14} /> Block</>
-                                    }
-                                </button>
+                                <div className="flex items-center gap-2">
+                                    <button
+                                        onClick={() => setShowScheduleModal(true)}
+                                        disabled={selectedContact.blocked}
+                                        className={cn(
+                                            'flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-lg border transition-colors',
+                                            !selectedContact.blocked
+                                                ? 'border-purple-200 text-purple-700 hover:bg-purple-50'
+                                                : 'border-gray-200 text-gray-400 cursor-not-allowed'
+                                        )}
+                                    >
+                                        <Calendar size={14} /> Schedule
+                                    </button>
+
+                                    <button
+                                        onClick={toggleBlock}
+                                        className={cn(
+                                            'flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-lg border transition-colors',
+                                            selectedContact.blocked
+                                                ? 'border-green-300 text-green-700 hover:bg-green-50'
+                                                : 'border-red-200 text-red-600 hover:bg-red-50'
+                                        )}
+                                    >
+                                        {selectedContact.blocked
+                                            ? <><CheckCircle2 size={14} /> Unblock</>
+                                            : <><Ban size={14} /> Block</>
+                                        }
+                                    </button>
+                                </div>
                             </div>
 
                             {selectedContact.blocked && (
@@ -343,6 +421,71 @@ const MentorChats = () => {
                     )}
                 </div>
             </div>
+
+            {/* Schedule Meeting Modal */}
+            {showScheduleModal && (
+                <div className="absolute inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm rounded-xl">
+                    <div className="bg-white rounded-2xl shadow-xl w-full max-w-md p-6">
+                        <div className="flex justify-between items-center mb-5">
+                            <h2 className="text-xl font-bold flex items-center text-gray-800">
+                                <Calendar className="mr-2 text-purple-600" />
+                                Schedule with {selectedContact?.name}
+                            </h2>
+                            <button onClick={() => setShowScheduleModal(false)} className="text-gray-400 hover:text-gray-600">
+                                <X size={20} />
+                            </button>
+                        </div>
+                        <form onSubmit={handleSchedule}>
+                            <div className="space-y-4">
+                                <div>
+                                    <label className="block text-sm font-medium text-gray-700 mb-1">Topic</label>
+                                    <input
+                                        type="text"
+                                        required
+                                        value={schedTopic}
+                                        onChange={(e) => setSchedTopic(e.target.value)}
+                                        placeholder="E.g. Math Review, Project Help"
+                                        className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-purple-400 outline-none"
+                                    />
+                                </div>
+                                <div className="space-y-4">
+                                    <div>
+                                        <label className="block text-sm font-medium text-gray-700 mb-1">Date</label>
+                                        <DatePicker
+                                            value={schedDate}
+                                            onChange={setSchedDate}
+                                            minDate={new Date().toISOString().split('T')[0]}
+                                        />
+                                    </div>
+                                    <div>
+                                        <label className="block text-sm font-medium text-gray-700 mb-1">Time</label>
+                                        <TimePicker
+                                            value={schedTime}
+                                            onChange={setSchedTime}
+                                        />
+                                    </div>
+                                </div>
+                            </div>
+                            <div className="mt-6 flex justify-end gap-3">
+                                <button
+                                    type="button"
+                                    onClick={() => setShowScheduleModal(false)}
+                                    className="px-4 py-2 border border-gray-200 text-gray-600 rounded-lg hover:bg-gray-50"
+                                >
+                                    Cancel
+                                </button>
+                                <button
+                                    type="submit"
+                                    disabled={scheduling}
+                                    className="px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 flex items-center disabled:opacity-50"
+                                >
+                                    {scheduling ? 'Scheduling...' : 'Confirm Schedule'}
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            )}
         </div>
     );
 };

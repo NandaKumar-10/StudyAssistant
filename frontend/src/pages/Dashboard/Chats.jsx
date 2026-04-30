@@ -1,12 +1,13 @@
 import React, { useState, useEffect, useRef } from 'react';
 import {
-    Search, Send, Ban, CheckCircle2, Lock, MessageCircle, Phone, Video, MoreVertical
+    Search, Send, Ban, CheckCircle2, Lock, MessageCircle, Video, Calendar, Clock, X
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { io } from 'socket.io-client';
+import { DatePicker, TimePicker } from '@/components/shared/SchedulePickers';
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
-const STORAGE_KEY = 'sa_chat_contacts';
+const API = import.meta.env.VITE_API_URL;
 
 const RoleBadge = ({ role, size = 'sm' }) => (
     <span className={cn(
@@ -40,6 +41,13 @@ const Chats = () => {
     const [messagesByContact, setMessagesByContact] = useState({});
     const [input, setInput] = useState('');
     const [search, setSearch] = useState('');
+
+    // Schedule Modal State
+    const [showScheduleModal, setShowScheduleModal] = useState(false);
+    const [schedDate, setSchedDate] = useState('');
+    const [schedTime, setSchedTime] = useState('');
+    const [schedTopic, setSchedTopic] = useState('');
+    const [scheduling, setScheduling] = useState(false);
 
     const socketRef = useRef(null);
     const scrollRef = useRef(null);
@@ -93,28 +101,32 @@ const Chats = () => {
         };
     }, [token, currentUser?.id, selectedId]);
 
-    // ─── Contact Management ────────────────────────────────────────────────────
-    const mergeContacts = () => {
+    // ─── Contact Management — fetch from DB ────────────────────────────────────
+    const fetchContacts = async () => {
+        if (!token) return;
         try {
-            const added = JSON.parse(localStorage.getItem(STORAGE_KEY + '_data') || '[]');
-            return added;
-        } catch {
-            return [];
+            const res = await fetch(`${API}/api/contact/list`, {
+                headers: { Authorization: `Bearer ${token}` },
+            });
+            if (res.ok) {
+                const data = await res.json();
+                // Preserve local block state across refreshes
+                setContacts(prev => data.map(c => ({
+                    ...c,
+                    blocked: prev.find(p => p.id === c.id)?.blocked ?? false,
+                })));
+            }
+        } catch (err) {
+            console.error('Failed to fetch contacts:', err);
         }
     };
 
     useEffect(() => {
-        setContacts(mergeContacts());
-        const sync = () => setContacts(mergeContacts());
-        window.addEventListener('storage', sync);
-        window.addEventListener('focus', sync);
-        window.addEventListener('contactsUpdated', sync);
-        return () => {
-            window.removeEventListener('storage', sync);
-            window.removeEventListener('focus', sync);
-            window.removeEventListener('contactsUpdated', sync);
-        };
-    }, []);
+        fetchContacts();
+        const onUpdate = () => fetchContacts();
+        window.addEventListener('contactsUpdated', onUpdate);
+        return () => window.removeEventListener('contactsUpdated', onUpdate);
+    }, [token]);
 
     // ─── Join Chat and Fetch History ───
     useEffect(() => {
@@ -155,12 +167,63 @@ const Chats = () => {
         setInput('');
     };
 
-    const toggleBlock = () => {
-        const updatedContacts = contacts.map(c =>
-            c.id === selectedId ? { ...c, blocked: !c.blocked } : c
-        );
-        setContacts(updatedContacts);
-        localStorage.setItem(STORAGE_KEY + '_data', JSON.stringify(updatedContacts));
+    const toggleBlock = async () => {
+        if (!selectedId) return;
+        try {
+            const res = await fetch(`${API}/api/contact/block/${selectedId}`, {
+                method: 'PUT',
+                headers: { Authorization: `Bearer ${token}` },
+            });
+            if (res.ok) {
+                const { blocked } = await res.json();
+                setContacts(prev =>
+                    prev.map(c => c.id === selectedId ? { ...c, blocked } : c)
+                );
+            }
+        } catch (err) {
+            console.error('Failed to toggle block:', err);
+        }
+    };
+
+    const handleSchedule = async (e) => {
+        e.preventDefault();
+        if (!schedDate || !schedTime || !selectedId) return;
+
+        setScheduling(true);
+        try {
+            const res = await fetch(`${API}/api/meetings/schedule`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    Authorization: `Bearer ${token}`,
+                },
+                body: JSON.stringify({
+                    participantId: selectedId,
+                    date: schedDate,
+                    time: schedTime,
+                    topic: schedTopic || 'Study Session'
+                })
+            });
+            if (res.ok) {
+                setShowScheduleModal(false);
+                setSchedDate('');
+                setSchedTime('');
+                setSchedTopic('');
+
+                // Optionally send an automated chat message that you scheduled
+                if (socketRef.current) {
+                    socketRef.current.emit('send-private-message', {
+                        senderId: currentUser.id,
+                        receiverId: selectedId,
+                        text: `🗓️ I scheduled a meeting: ${schedTopic || 'Study Session'} on ${schedDate} at ${schedTime}.`
+                    });
+                }
+            }
+        } catch (error) {
+            console.error('Failed to schedule meeting:', error);
+        } finally {
+            setScheduling(false);
+        }
     };
 
     // Scroll to bottom on message load
@@ -169,7 +232,7 @@ const Chats = () => {
     }, [currentMessages]);
 
     return (
-        <div className="w-full h-[calc(100vh-theme(spacing.24))] flex flex-col">
+        <div className="w-full h-[calc(100vh-theme(spacing.24))] flex flex-col relative">
             <div className="mb-4">
                 <h1 className="text-3xl font-bold text-gray-800">Chats</h1>
                 <p className="text-gray-500 mt-1 text-sm">Message your peers and mentors directly.</p>
@@ -259,6 +322,19 @@ const Chats = () => {
 
                                 <div className="flex items-center gap-2">
                                     <button
+                                        onClick={() => setShowScheduleModal(true)}
+                                        disabled={selectedContact.blocked}
+                                        className={cn(
+                                            'flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-lg border transition-colors',
+                                            !selectedContact.blocked
+                                                ? 'border-purple-200 text-purple-700 hover:bg-purple-50'
+                                                : 'border-gray-200 text-gray-400 cursor-not-allowed'
+                                        )}
+                                    >
+                                        <Calendar size={14} /> Schedule
+                                    </button>
+
+                                    <button
                                         onClick={toggleBlock}
                                         className={cn(
                                             'flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-lg border transition-colors',
@@ -341,6 +417,93 @@ const Chats = () => {
                     )}
                 </div>
             </div>
+
+            {/* Schedule Meeting Modal */}
+            {showScheduleModal && (
+                <div className="absolute inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm rounded-xl">
+                    <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md">
+
+                        {/* Modal gradient header */}
+                        <div className="bg-gradient-to-r from-purple-600 to-indigo-600 px-6 py-5 flex items-center justify-between">
+                            <div className="flex items-center gap-3">
+                                <div className="w-9 h-9 bg-white/20 rounded-xl flex items-center justify-center">
+                                    <Calendar size={18} className="text-white" />
+                                </div>
+                                <div>
+                                    <h2 className="text-white font-bold text-base leading-tight">Schedule a Meeting</h2>
+                                    <p className="text-purple-200 text-xs">with {selectedContact?.name}</p>
+                                </div>
+                            </div>
+                            <button
+                                onClick={() => setShowScheduleModal(false)}
+                                className="text-white/60 hover:text-white transition-colors"
+                            >
+                                <X size={20} />
+                            </button>
+                        </div>
+
+                        <form onSubmit={handleSchedule} className="p-6">
+                            <div className="space-y-5">
+
+                                {/* Topic */}
+                                <div>
+                                    <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">Session Topic</label>
+                                    <input
+                                        type="text"
+                                        required
+                                        value={schedTopic}
+                                        onChange={(e) => setSchedTopic(e.target.value)}
+                                        placeholder="E.g. Math Review, Project Help…"
+                                        className="w-full px-4 py-3 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-purple-400 focus:border-transparent outline-none placeholder-gray-300 transition-all"
+                                    />
+                                </div>
+
+                                {/* Date & Time stacked */}
+                                <div className="space-y-4">
+
+                                    {/* Date */}
+                                    <div>
+                                        <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">Date</label>
+                                        <DatePicker
+                                            value={schedDate}
+                                            onChange={setSchedDate}
+                                            minDate={new Date().toISOString().split('T')[0]}
+                                        />
+                                    </div>
+
+                                    {/* Time */}
+                                    <div>
+                                        <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">Time</label>
+                                        <TimePicker
+                                            value={schedTime}
+                                            onChange={setSchedTime}
+                                        />
+                                    </div>
+                                </div>
+                            </div>
+
+                            {/* Actions */}
+                            <div className="mt-7 flex justify-end gap-3">
+                                <button
+                                    type="button"
+                                    onClick={() => setShowScheduleModal(false)}
+                                    className="px-5 py-2.5 border border-gray-200 text-gray-600 text-sm font-medium rounded-xl hover:bg-gray-50 transition-colors"
+                                >
+                                    Cancel
+                                </button>
+                                <button
+                                    type="submit"
+                                    disabled={scheduling}
+                                    className="px-6 py-2.5 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 text-white text-sm font-bold rounded-xl shadow-md shadow-purple-200 flex items-center gap-2 transition-all disabled:opacity-50"
+                                >
+                                    <Calendar size={14} />
+                                    {scheduling ? 'Scheduling…' : 'Confirm Schedule'}
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            )}
         </div>
     );
 };

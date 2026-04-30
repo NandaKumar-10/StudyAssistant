@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { NavLink } from 'react-router-dom';
+import { NavLink, useNavigate } from 'react-router-dom';
 import {
     User,
     Users,
@@ -8,23 +8,32 @@ import {
     MessageCircle,
     ChevronLeft,
     ChevronRight,
-    LogOut
+    LogOut,
+    BookOpen
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 const AdminSidebar = () => {
     const [isCollapsed, setIsCollapsed] = useState(false);
+    const navigate = useNavigate();
 
     const toggleSidebar = () => {
         setIsCollapsed(!isCollapsed);
     };
 
+    const handleLogout = () => {
+        localStorage.removeItem('token');
+        localStorage.removeItem('user');
+        navigate('/login');
+    };
+
     const navItems = [
-        { name: 'Profile', path: '/admin/profile', icon: User },
-        { name: 'My Students', path: '/admin/dashboard', icon: Users },
-        { name: 'Schedule', path: '/admin/schedule', icon: Calendar },
-        { name: 'Meetings', path: '/admin/meetings', icon: Video },
-        { name: 'Chats', path: '/admin/chats', icon: MessageCircle },
+        { name: 'Profile', path: '/mentor/profile', icon: User },
+        { name: 'My Students', path: '/mentor/dashboard', icon: Users },
+        { name: 'Schedule', path: '/mentor/schedule', icon: Calendar },
+        { name: 'Meetings', path: '/mentor/meetings', icon: Video },
+        { name: 'Chats', path: '/mentor/chats', icon: MessageCircle },
+        { name: 'Create Quiz', path: '/mentor/create-quiz', icon: BookOpen },
     ];
 
     return (
@@ -84,10 +93,12 @@ const AdminSidebar = () => {
             </nav>
 
             <div className="p-4 border-t border-gray-100">
-                <button className={cn(
-                    "flex items-center w-full p-3 rounded-lg text-gray-600 hover:bg-red-50 hover:text-red-600 transition-colors",
-                    isCollapsed ? "justify-center" : "justify-start"
-                )}>
+                <button
+                    onClick={handleLogout}
+                    className={cn(
+                        "flex items-center w-full p-3 rounded-lg text-gray-600 hover:bg-red-50 hover:text-red-600 transition-colors",
+                        isCollapsed ? "justify-center" : "justify-start"
+                    )}>
                     <LogOut size={24} className={isCollapsed ? "" : "mr-3"} />
                     {!isCollapsed && <span className="font-medium">Logout</span>}
                 </button>

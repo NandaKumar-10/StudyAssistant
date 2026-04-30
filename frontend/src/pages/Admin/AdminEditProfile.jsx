@@ -23,6 +23,7 @@ const AdminEditProfile = () => {
         linkedIn: '',
         github: '',
         portfolio: '',
+        bio: '',
     });
     const [selectedSubjects, setSelectedSubjects] = useState([]);
     const [selectedLanguages, setSelectedLanguages] = useState([]);
@@ -47,6 +48,7 @@ const AdminEditProfile = () => {
                     linkedIn: data.linkedIn || '',
                     github: data.github || '',
                     portfolio: data.portfolio || '',
+                    bio: data.bio || '',
                 });
                 setSelectedSubjects(data.skills || []);
                 setSelectedLanguages(data.languages || []);
@@ -86,7 +88,7 @@ const AdminEditProfile = () => {
             });
             if (!res.ok) throw new Error('Failed to save changes.');
             setSuccess('Profile updated successfully!');
-            setTimeout(() => navigate('/admin/profile'), 1000);
+            setTimeout(() => navigate('/mentor/profile'), 1000);
         } catch (err) {
             setError(err.message);
         } finally {
@@ -100,7 +102,7 @@ const AdminEditProfile = () => {
         <div className="max-w-4xl mx-auto">
             <div className="flex justify-between items-center mb-6">
                 <h1 className="text-3xl font-bold text-gray-800">Edit Profile</h1>
-                <button onClick={() => navigate('/admin/profile')}
+                <button onClick={() => navigate('/mentor/profile')}
                     className="p-2 hover:bg-gray-200 rounded-full text-gray-600 transition-colors">
                     <X size={24} />
                 </button>
@@ -128,8 +130,16 @@ const AdminEditProfile = () => {
                                 className="w-full p-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent outline-none transition-all" required />
                         </div>
                         <div className="space-y-2">
-                            <label className="text-sm font-medium text-gray-700">Highest Qualification</label>
+                            <label className="text-sm font-medium text-gray-700">Education / Qualification</label>
                             <input type="text" name="education" value={formData.education} onChange={handleChange}
+                                placeholder="e.g. Ph.D. in Computer Science"
+                                className="w-full p-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent outline-none transition-all" />
+                        </div>
+                        <div className="md:col-span-2 space-y-2">
+                            <label className="text-sm font-medium text-gray-700">Short Bio <span className="text-gray-400 font-normal">(shows on Connect card)</span></label>
+                            <input type="text" name="bio" value={formData.bio} onChange={handleChange}
+                                placeholder="e.g. 10 yrs exp · DSA &amp; Cloud Mentor"
+                                maxLength={80}
                                 className="w-full p-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent outline-none transition-all" />
                         </div>
                     </div>
@@ -191,7 +201,7 @@ const AdminEditProfile = () => {
 
                 {/* Action Buttons */}
                 <div className="flex justify-end gap-4 pt-6 border-t border-gray-100">
-                    <button type="button" onClick={() => navigate('/admin/profile')}
+                    <button type="button" onClick={() => navigate('/mentor/profile')}
                         className="px-6 py-2 rounded-lg text-gray-600 hover:bg-gray-100 font-medium transition-colors">
                         Cancel
                     </button>

@@ -20,7 +20,8 @@ function ProtectedRoute({ children, requiredRole }) {
 
     if (requiredRole && user.role !== requiredRole) {
         // Redirect wrong-role users to their correct home
-        return <Navigate to={user.role === 'mentor' ? '/admin' : '/dashboard'} replace />;
+        if (user.role === 'admin') return <Navigate to="/admin" replace />;
+        return <Navigate to={user.role === 'mentor' ? '/mentor' : '/dashboard'} replace />;
     }
 
     return children;
