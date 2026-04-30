@@ -41,6 +41,7 @@ function App() {
           { path: "profile", element: <AdminProfile /> },
           { path: "edit-profile", element: <AdminEditProfile /> },
           { path: "schedule", element: <AdminSchedule /> },
+          { path: "meetings", element: <MeetingRoom /> },
           { path: "meetings/:meetingId", element: <MeetingRoom /> },
           { path: "chats", element: <MentorChats /> },
         ],
